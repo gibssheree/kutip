@@ -32,7 +32,7 @@ export interface KutipProps {
 export function relativePath(config: Pick<ComponentConfig, 'base' | 'trailingSlash' | 'format'>, pathname: string): string {
   const base = config.base.endsWith('/') ? config.base : `${config.base}/`;
   let path = pathname.startsWith(base) ? pathname.slice(base.length) : pathname === base.slice(0, -1) ? '' : pathname.replace(/^\//, '');
-  path = path.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '');
+  path = path.replace(/(^|\/)index(\.html)?$/, '$1').replace(/\.html$/, '');
   if (path === '') return '';
   const slash = config.trailingSlash === 'always' || (config.trailingSlash === 'ignore' && config.format === 'directory');
   const none = config.trailingSlash === 'never' || (config.trailingSlash === 'ignore' && config.format === 'file');

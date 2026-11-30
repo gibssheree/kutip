@@ -312,6 +312,13 @@ describe('reading HTML', () => {
     assert.equal(page.modified, '2026-11-02T00:00:00Z');
   });
 
+  test('a canonical to /index or /index.html means the folder\'s own page', () => {
+    const page = pageFromHtml('<html><head><title>X</title><link rel="canonical" href="https://ada.example/index.html"></head></html>', 'https://ada.example/', { siteUrl: 'https://ada.example' });
+    assert.equal(page.url, 'https://ada.example/');
+    const blog = pageFromHtml('<html><head><title>X</title><link rel="canonical" href="/blog/index"></head></html>', 'https://ada.example/blog/', { siteUrl: 'https://ada.example' });
+    assert.equal(blog.url, 'https://ada.example/blog/');
+  });
+
   test('a canonical on another site is ignored', () => {
     const page = pageFromHtml('<html><head><title>X</title><link rel="canonical" href="https://elsewhere.example/x"></head></html>', 'https://ada.example/x', { siteUrl: 'https://ada.example' });
     assert.equal(page.url, 'https://ada.example/x');

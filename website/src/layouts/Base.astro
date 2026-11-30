@@ -1,0 +1,75 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import Kutip from 'kutip/astro/Kutip.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { site } from '../lib/site.mjs';
+
+interface Props {
+  /** The page's own title (the site name is added). */
+  title: string;
+  description: string;
+  /** schema.org type of the page. */
+  type?: string;
+  /** More schema.org nodes for this page. */
+  nodes?: Record<string, unknown>[];
+  noindex?: boolean;
+}
+
+const { title, description, type, nodes, noindex = false } = Astro.props;
+const fullTitle = title === site.name ? `${site.name} · Get your site cited by AI` : `${title} · ${site.name}`;
+const canonical = new URL(Astro.url.pathname.replace(/(^|\/)index(\.html)?$/, '$1').replace(/\.html$/, '').replace(/(.)\/$/, '$1'), site.url).href;
+const image = new URL('/og.png', site.url).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#262624" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {!noindex && <Kutip title={title} description={description} type={type} nodes={nodes as never} />}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    top: -100px;
+    left: 16px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    z-index: 10;
+    background: var(--ink);
+    color: var(--page);
+  }
+  .skip:focus {
+    top: 12px;
+  }
+</style>

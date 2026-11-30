@@ -1,0 +1,204 @@
+---
+import CheckForm from '../components/CheckForm.astro';
+import Base from '../layouts/Base.astro';
+
+const rows = ['Page', 'JSON-LD', 'llms.txt', 'llms-full.txt', 'Sitemap', 'robots.txt'];
+---
+
+<Base title="Check a site" description="Can ChatGPT, Claude, Perplexity and search read and cite your site? Check its llms.txt, sitemap, JSON-LD and robots.txt, free.">
+  <section class="wrap page">
+    <div class="ask">
+      <CheckForm id="check-url" />
+      <p class="note">Free. Nothing is stored.</p>
+    </div>
+
+    <div id="report" aria-live="polite"></div>
+    <noscript><p class="note">Needs JavaScript. Or run <code>npx kutip check your-site.com</code>.</p></noscript>
+
+    <div id="empty" class="report ghost" aria-hidden="true">
+      <header class="top"><h2 class="title">your-site.com</h2></header>
+      <ol class="rows">{rows.map((name) => <li><i></i><strong>{name}</strong><span class="bar"></span></li>)}</ol>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '../scripts/check.ts';
+</script>
+
+<style>
+  .page {
+    display: grid;
+    gap: clamp(40px, 6vw, 64px);
+    max-width: calc(680px + 2 * var(--gutter));
+    padding-top: clamp(32px, 6vw, 72px);
+  }
+  .ask {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+  }
+  .note {
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+  }
+  #report:empty {
+    display: none;
+  }
+
+  /* the report, the ghost before it, and the loading state share these */
+  .page :global(.report) {
+    display: grid;
+    gap: 28px;
+  }
+  .page :global(.top) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 16px;
+  }
+  .page :global(.top .title) {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: clamp(34px, 5.5vw, 52px);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+    outline: none;
+  }
+  .page :global(.verdict) {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .page :global(.verdict.pass) {
+    color: var(--good);
+  }
+  .page :global(.verdict.warn) {
+    color: var(--look);
+  }
+  .page :global(.verdict.fail) {
+    color: var(--miss);
+  }
+  .page :global(.rows) {
+    margin: 0;
+    padding: 6px 0;
+    list-style: none;
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--hairline);
+  }
+  .page :global(.rows li) {
+    display: grid;
+    grid-template-columns: 10px 116px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 14px;
+    padding: 13px 20px;
+    font-size: 15px;
+  }
+  .page :global(.rows i) {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--hairline);
+    transform: translateY(-1px);
+  }
+  .page :global(.rows .pass i) {
+    background: var(--good);
+  }
+  .page :global(.rows .warn i) {
+    background: var(--look);
+  }
+  .page :global(.rows .fail i) {
+    background: var(--miss);
+  }
+  .page :global(.rows .info i) {
+    background: var(--muted);
+  }
+  .page :global(.rows strong) {
+    font-weight: 600;
+  }
+  .page :global(.rows span) {
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .page :global(.bar) {
+    display: block;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--raised);
+  }
+  .page :global(.loading .bar) {
+    background: linear-gradient(90deg, var(--raised), var(--hairline), var(--raised));
+    background-size: 200% 100%;
+    animation: shimmer 1.3s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  .ghost {
+    opacity: 0.5;
+  }
+  .ghost .title {
+    color: var(--muted);
+  }
+  .page :global(.fixes) {
+    display: grid;
+    gap: 12px;
+  }
+  .page :global(.fixes ol) {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-left: 22px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .page :global(.fixes li::marker) {
+    color: var(--muted);
+  }
+  .page :global(.fixes strong) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .page :global(.fixes .fail strong) {
+    color: var(--miss);
+  }
+  .page :global(.cta) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .page :global(.cta .quiet) {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .page :global(.cta a) {
+    color: var(--ink-2);
+  }
+  .page :global(.cta a:hover) {
+    color: var(--ink);
+  }
+  .page :global(.error p) {
+    color: var(--ink-2);
+    text-align: center;
+    outline: none;
+  }
+  @media (max-width: 560px) {
+    .page :global(.rows li) {
+      grid-template-columns: 10px minmax(0, 1fr);
+      gap: 4px 12px;
+      padding: 12px 16px;
+    }
+    .page :global(.rows li > span:not(.visually-hidden)) {
+      grid-column: 2;
+    }
+  }
+</style>

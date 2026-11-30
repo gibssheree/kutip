@@ -1,0 +1,212 @@
+/* kutip.dev: warm paper and ink, one violet for what you can act on. */
+:root {
+  --page: #faf9f5;
+  --raised: #f3f2ec;
+  --card: #ffffff;
+  --ink: #1f1e1d;
+  --ink-2: #5d5a53;
+  --muted: #8f8b82;
+  --hairline: rgb(31 30 29 / 0.11);
+  --violet: #8b85ff;
+  --violet-ink: #5f55e0;
+  --on-violet: #101418;
+  --dither-ink: #1f1e1d;
+  --good: #3f9a62;
+  --look: #c98a2b;
+  --miss: #d0584b;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-ui: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-title: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --wrap: 1080px;
+  --gutter: clamp(16px, 5vw, 40px);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #262624;
+    --raised: #1f1e1d;
+    --card: #30302e;
+    --ink: #f0eee6;
+    --ink-2: #b9b5ab;
+    --muted: #8a867d;
+    --hairline: rgb(240 238 230 / 0.1);
+    --violet-ink: #a9a4ff;
+    --dither-ink: #f0eee6;
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--font-ui);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: rgb(139 133 255 / 0.25);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+.wrap {
+  width: 100%;
+  max-width: calc(var(--wrap) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.title {
+  font-family: var(--font-title);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* the one violet button */
+.go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--violet);
+  color: var(--on-violet);
+  font: 600 14.5px/1 var(--font-ui);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), filter 0.2s var(--ease);
+}
+
+.go:hover {
+  filter: brightness(1.06);
+}
+
+.go:active {
+  transform: scale(0.97);
+}
+
+/* a quiet text button */
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--ink-2);
+  font: 500 13.5px/1 var(--font-ui);
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+
+.quiet:hover {
+  color: var(--ink);
+}
+
+/* code blocks (Shiki, light and dark) */
+pre.astro-code {
+  margin: 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background-color: var(--raised) !important;
+  font-size: 13px;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+@media (prefers-color-scheme: dark) {
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-dark) !important;
+    font-style: var(--shiki-dark-font-style) !important;
+    font-weight: var(--shiki-dark-font-weight) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

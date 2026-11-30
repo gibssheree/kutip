@@ -1,0 +1,535 @@
+---
+// From a site to an answer, played as you scroll: a site in a browser; Kutip
+// writing its llms.txt and drawing its JSON-LD; then an AI answer that cites
+// it. One stage, sticky, three things sliding along it like a conveyor.
+// Without the script (or with reduced motion), the three just sit side by side.
+import { samples } from '../lib/sample';
+
+const llms = samples.llms.split('\n').slice(0, 11).join('\n');
+const answer = 'Mara Okafor, a product designer in Lisbon. Her Linha chair stacks ten to a metre.';
+const steps = ['A site', 'Kutip writes', 'AI cites it'];
+
+// the JSON-LD graph: nodes and the @id links between them
+const nodes = [
+  { id: 'site', label: 'WebSite', x: 150, y: 26, w: 70 },
+  { id: 'page', label: 'ProfilePage', x: 52, y: 84, w: 86 },
+  { id: 'person', label: 'Mara Okafor', x: 150, y: 84, w: 88, strong: true },
+  { id: 'org', label: 'Okafor Studio', x: 252, y: 84, w: 92 },
+  { id: 'post', label: 'BlogPosting', x: 150, y: 142, w: 86 },
+];
+const at = (id: string) => nodes.find((n) => n.id === id)!;
+const edges = [
+  ['site', 'person'],
+  ['page', 'person'],
+  ['person', 'org'],
+  ['page', 'site'],
+  ['post', 'person'],
+].map(([a, b]) => ({ a: at(a!), b: at(b!) }));
+---
+
+<section class="scene" data-scene aria-label="How Kutip gets a site cited, step by step">
+  <div class="sticky">
+    <div class="stage">
+      <ol class="steps" aria-hidden="true">
+        {steps.map((s, i) => <li data-step={i}>{s}</li>)}
+        <span class="track"><span class="fill"></span></span>
+      </ol>
+
+      <div class="item browser" data-item="0">
+        <div class="bar"><i></i><i></i><i></i><span class="url">mara.example</span></div>
+        <div class="site">
+          <p class="s-name title">Mara Okafor</p>
+          <p class="s-role">Product designer in Lisbon</p>
+          <div class="s-work">
+            <figure><span class="g g1"></span><figcaption>Linha chair</figcaption></figure>
+            <figure><span class="g g2"></span><figcaption>Shopfront</figcaption></figure>
+            <figure><span class="g g3"></span><figcaption>Why ash</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="item files" data-item="1">
+        <div class="doc">
+          <p class="doc-name">llms.txt</p>
+          <pre data-llms>{llms}</pre>
+        </div>
+        <div class="doc">
+          <p class="doc-name">JSON-LD</p>
+          <svg class="graph" viewBox="0 0 304 168" role="img" aria-label="A graph: the WebSite, the ProfilePage, Mara Okafor, Okafor Studio and a BlogPosting, linked by @id">
+            {edges.map((e) => <line x1={e.a.x} y1={e.a.y} x2={e.b.x} y2={e.b.y} pathLength="1" />)}
+            {
+              nodes.map((n) => (
+                <g class={n.strong ? 'node strong' : 'node'} transform={`translate(${n.x} ${n.y})`}>
+                  <rect x={-n.w / 2} y="-12" width={n.w} height="24" rx="12" />
+                  <text text-anchor="middle" dy="4">{n.label}</text>
+                </g>
+              ))
+            }
+          </svg>
+        </div>
+      </div>
+
+      <div class="item answer" data-item="2">
+        <p class="ask">Who designs stacking chairs in Lisbon?</p>
+        <p class="reply" data-reply>{answer}</p>
+        <span class="chip"><i aria-hidden="true"></i>mara.example</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import Lenis from 'lenis';
+
+  const scene = document.querySelector<HTMLElement>('[data-scene]');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (scene && !reduced) {
+    const stage = scene.querySelector<HTMLElement>('.stage')!;
+    const items = [...scene.querySelectorAll<HTMLElement>('[data-item]')];
+    const steps = [...scene.querySelectorAll<HTMLElement>('[data-step]')];
+    const fill = scene.querySelector<HTMLElement>('.fill')!;
+    const llms = scene.querySelector<HTMLElement>('[data-llms]')!;
+    const reply = scene.querySelector<HTMLElement>('[data-reply]')!;
+    const lines = [...scene.querySelectorAll<SVGLineElement>('.graph line')];
+    const nodes = [...scene.querySelectorAll<SVGGElement>('.graph .node')];
+    const llmsText = llms.textContent ?? '';
+    const replyText = reply.textContent ?? '';
+    scene.classList.add('live');
+
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const span = (p: number, from: number, to: number) => clamp((p - from) / (to - from));
+    const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+
+    let across = true;
+    let spacing = 0;
+    const measure = () => {
+      const r = stage.getBoundingClientRect();
+      across = r.width >= 760;
+      // (side by side on a wide screen; on a phone, one at a time, moving up)
+      spacing = across ? Math.min(r.width * 0.5, 500) : r.height * 0.8;
+    };
+
+    let last = -1;
+    const draw = () => {
+      const r = scene.getBoundingClientRect();
+      const p = clamp(-r.top / Math.max(1, r.height - innerHeight));
+      if (Math.abs(p - last) < 0.0005) return;
+      last = p;
+
+      // where the conveyor is: 0 the site, 0.5 the site and its files, 1.5 the files and the answer
+      const focus = (across ? 0.5 : 1) * ease(span(p, 0.08, 0.36)) + ease(span(p, 0.56, 0.84));
+      items.forEach((item, i) => {
+        const off = i - focus;
+        const shift = off * spacing;
+        const opacity = across ? clamp(1 - (Math.abs(off) - 0.5) * 2.4) : clamp(1 - Math.abs(off) * 1.6);
+        const scale = 1 - Math.min(Math.abs(off), 1.5) * 0.06;
+        item.style.transform = `translate(-50%, -50%) translate(${across ? shift : 0}px, ${across ? 0 : shift}px) scale(${scale})`;
+        item.style.opacity = String(opacity);
+        item.style.visibility = opacity <= 0.01 ? 'hidden' : 'visible';
+      });
+
+      // Kutip writes the llms.txt, then draws the graph
+      const written = Math.round(llmsText.length * ease(span(p, 0.14, 0.42)));
+      if (llms.textContent!.length !== written) llms.textContent = llmsText.slice(0, written);
+      const g = span(p, 0.3, 0.5);
+      lines.forEach((line, i) => line.style.setProperty('--d', String(1 - clamp(g * lines.length - i))));
+      nodes.forEach((node, i) => node.style.setProperty('--o', String(clamp(g * (nodes.length + 1) - i))));
+
+      // the answer writes itself, then names its source
+      const said = Math.round(replyText.length * span(p, 0.62, 0.82));
+      if (reply.textContent!.length !== said) reply.textContent = replyText.slice(0, said);
+      scene.toggleAttribute('data-typing', said > 0 && said < replyText.length);
+      scene.toggleAttribute('data-cited', p > 0.84);
+
+      const step = p < 0.3 ? 0 : p < 0.62 ? 1 : 2;
+      steps.forEach((s, i) => s.toggleAttribute('data-on', i === step));
+      fill.style.transform = `scaleX(${p})`;
+    };
+
+    measure();
+    draw();
+    addEventListener('resize', () => {
+      measure();
+      last = -1;
+      draw();
+    });
+
+    // smooth scrolling, as on granients.art: the scene follows it frame by frame
+    const lenis = new Lenis({ lerp: 0.11 });
+    lenis.on('scroll', draw);
+    const raf = (time: number) => {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    };
+    requestAnimationFrame(raf);
+  }
+</script>
+
+<style>
+  /* ── without the script: the three, side by side ─────────────── */
+  .scene {
+    margin-top: clamp(80px, 12vw, 140px);
+  }
+  .stage {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    width: calc(100% - 2 * var(--gutter));
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: 72px 24px 40px;
+    border-radius: 28px;
+    background:
+      radial-gradient(60% 70% at 18% 100%, rgb(255 154 139 / 0.16), transparent 70%),
+      radial-gradient(55% 65% at 85% 0%, rgb(143 184 255 / 0.18), transparent 70%),
+      radial-gradient(40% 50% at 60% 90%, rgb(199 156 242 / 0.14), transparent 70%),
+      var(--raised);
+    overflow: hidden;
+  }
+  /* a little film grain over the light */
+  .stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    opacity: 0.08;
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+
+  /* ── with it: a tall section, the stage stuck to the screen ──── */
+  .scene:global(.live) {
+    height: 340vh;
+  }
+  .scene:global(.live) .sticky {
+    position: sticky;
+    top: 0;
+    display: grid;
+    place-items: center;
+    height: 100vh;
+    height: 100svh;
+  }
+  .scene:global(.live) .stage {
+    display: block;
+    height: min(880px, calc(100svh - 40px));
+    padding: 0;
+  }
+  .scene:global(.live) .item {
+    position: absolute;
+    top: 54%;
+    left: 50%;
+    will-change: transform, opacity;
+  }
+
+  /* the three steps, and how far along */
+  .steps {
+    position: absolute;
+    top: 26px;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    gap: 22px;
+    margin: 0;
+    padding: 0 0 12px;
+    list-style: none;
+    transform: translateX(-50%);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .steps li {
+    transition: color 0.3s var(--ease);
+  }
+  .steps li[data-on] {
+    color: var(--ink);
+  }
+  .track {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--hairline);
+    overflow: hidden;
+  }
+  .fill {
+    position: absolute;
+    inset: 0;
+    background: var(--violet);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  .scene:not(:global(.live)) .steps {
+    display: none;
+  }
+
+  /* ── 1. the site ─────────────────────────────────────────────── */
+  .browser {
+    width: min(460px, 82vw);
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 24px 60px rgb(31 30 29 / 0.12);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    background: var(--raised);
+  }
+  .bar i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--hairline);
+  }
+  .url {
+    flex: 1;
+    margin-left: 10px;
+    margin-right: 40px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--card);
+    color: var(--ink-2);
+    font-size: 11.5px;
+    text-align: center;
+  }
+  .site {
+    display: grid;
+    gap: 4px;
+    padding: 26px 24px 24px;
+  }
+  .s-name {
+    font-size: 30px;
+    line-height: 1.05;
+  }
+  .s-role {
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+  .s-work {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .s-work figure {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  .g {
+    aspect-ratio: 4 / 5;
+    border-radius: 8px;
+  }
+  .g1 {
+    background: linear-gradient(160deg, #ffc58b, #ff9a8b);
+  }
+  .g2 {
+    background: linear-gradient(160deg, #c79cf2, #8fb8ff);
+  }
+  .g3 {
+    background: linear-gradient(160deg, #8fb8ff, #ffc58b);
+  }
+  .s-work figcaption {
+    color: var(--ink-2);
+    font-size: 11px;
+  }
+
+  /* ── 2. what Kutip writes ────────────────────────────────────── */
+  .files {
+    display: grid;
+    gap: 12px;
+    width: min(440px, 82vw);
+  }
+  .doc {
+    padding: 14px 16px 16px;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 18px 48px rgb(31 30 29 / 0.1);
+    transition: box-shadow 0.5s var(--ease);
+  }
+  /* (when the answer cites the site, the llms.txt it read lights up with it) */
+  .scene:global(.live)[data-cited] .doc:first-child {
+    box-shadow:
+      0 0 0 1px var(--violet),
+      0 0 0 6px rgb(139 133 255 / 0.15),
+      0 18px 48px rgb(31 30 29 / 0.1);
+  }
+  .doc-name {
+    margin-bottom: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  pre {
+    height: 172px;
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .graph {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .graph line {
+    stroke: var(--violet);
+    stroke-width: 1.2;
+    stroke-dasharray: 1;
+    stroke-dashoffset: var(--d, 0);
+  }
+  .graph .node {
+    opacity: var(--o, 1);
+  }
+  .graph rect {
+    fill: var(--card);
+    stroke: var(--hairline);
+  }
+  .graph text {
+    fill: var(--ink);
+    font: 500 10px var(--font-ui);
+  }
+  .graph .strong rect {
+    fill: var(--violet);
+    stroke: none;
+  }
+  .graph .strong text {
+    fill: var(--on-violet);
+    font-weight: 600;
+  }
+
+  /* ── 3. the answer ───────────────────────────────────────────── */
+  .answer {
+    display: grid;
+    gap: 14px;
+    width: min(420px, 82vw);
+    padding: 20px;
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 24px 60px rgb(31 30 29 / 0.12);
+  }
+  .ask {
+    justify-self: end;
+    max-width: 85%;
+    padding: 9px 15px;
+    border-radius: 18px 18px 5px 18px;
+    background: var(--raised);
+    font-size: 14px;
+  }
+  .reply {
+    min-height: 3.1em;
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+  [data-typing] .reply::after {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 4px;
+    border-radius: 50%;
+    background: var(--ink);
+    vertical-align: middle;
+  }
+  .chip {
+    display: inline-flex;
+    justify-self: start;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px 5px 6px;
+    border-radius: 999px;
+    background: var(--page);
+    box-shadow: 0 0 0 1px var(--hairline);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .chip i {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff9a8b, #c79cf2 45%, #8fb8ff 75%, #ffc58b);
+  }
+  .scene:global(.live) .chip {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+    transition:
+      opacity 0.5s var(--ease),
+      transform 0.5s var(--ease),
+      box-shadow 0.5s var(--ease);
+  }
+  .scene:global(.live)[data-cited] .chip {
+    opacity: 1;
+    transform: none;
+    box-shadow:
+      0 0 0 1px var(--violet),
+      0 0 0 6px rgb(139 133 255 / 0.15);
+  }
+
+  /* ── a phone: the conveyor runs downwards, and everything's smaller ── */
+  @media (max-width: 759px) {
+    .scene:global(.live) .stage {
+      height: calc(100svh - 32px);
+      border-radius: 22px;
+    }
+    .scene:global(.live) .item {
+      top: 52%;
+    }
+    .browser,
+    .files,
+    .answer {
+      width: min(340px, 80vw);
+    }
+    .site {
+      padding: 16px 16px 16px;
+    }
+    .s-name {
+      font-size: 22px;
+    }
+    .s-work {
+      margin-top: 10px;
+    }
+    .g {
+      aspect-ratio: 1;
+    }
+    .files {
+      gap: 8px;
+    }
+    .doc {
+      padding: 10px 12px 12px;
+    }
+    pre {
+      height: 104px;
+      font-size: 10px;
+    }
+    .reply {
+      font-size: 14px;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .stage::after {
+      mix-blend-mode: screen;
+      opacity: 0.05;
+    }
+  }
+</style>

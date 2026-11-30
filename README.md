@@ -134,11 +134,11 @@ kutip check https://example.com/
   ! robots.txt     keeps out GPTBot; lets in ClaudeBot, PerplexityBot and Google-Extended
 
 To fix (5 things):
-  1. JSON-LD: Add schema.org JSON-LD to the page: a WebSite, the Person or Organization behind it, and the page. ...
-  2. llms.txt: Add /llms.txt: the site in plain Markdown ...
-  3. Page: Add <meta name="description" content="…"> ...
-  4. Sitemap: Point to the sitemap from robots.txt: add "Sitemap: https://example.com/sitemap-index.xml".
-  5. robots.txt: Keeps out GPTBot (training). The models will know less about this site. Fine if that's what you want; otherwise allow it.
+  1. JSON-LD: Add JSON-LD: a WebSite, its owner (Person or Organization) and the page.
+  2. llms.txt: Add /llms.txt: a # title, a > one-line summary, then links to your pages.
+  3. Page: Add a meta description: a sentence or two on who or what this is.
+  4. Sitemap: Add "Sitemap: https://example.com/sitemap-index.xml" to robots.txt.
+  5. robots.txt: Keeps out GPTBot (training). Fine if you mean it.
 ```
 
 It checks:

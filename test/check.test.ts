@@ -60,8 +60,8 @@ describe('check', () => {
     assert.match(text, /To fix \(\d+ things\):/);
     assert.match(text, /Add \/llms\.txt/);
     assert.match(text, /Add \/sitemap\.xml/);
-    assert.match(text, /Add schema\.org JSON-LD/);
-    assert.match(text, /<meta name="description"/);
+    assert.match(text, /Add JSON-LD/);
+    assert.match(text, /Add a meta description/);
     // (the failures come first)
     assert.ok(text.indexOf('JSON-LD:') < text.indexOf('Page:'));
   });
@@ -87,7 +87,7 @@ describe('check', () => {
     const robots = report.items.find((i) => i.id === 'robots.txt');
     assert.equal(robots?.status, 'fail');
     assert.match(robots?.summary ?? '', /^keeps out OAI-SearchBot and GPTBot; lets in ClaudeBot, PerplexityBot and Google-Extended$/);
-    assert.match(robots?.fixes[0] ?? '', /^Keeps out OAI-SearchBot.*can't be cited there/);
+    assert.match(robots?.fixes[0] ?? '', /^Keeps out OAI-SearchBot.*can't cite you/);
     assert.match(robots?.fixes[1] ?? '', /^Keeps out GPTBot \(training\)/);
   });
 
@@ -123,7 +123,7 @@ describe('check', () => {
     assert.equal(status(partial)['json-ld'], 'warn');
     assert.match(fixes, /Add a WebSite node/);
     assert.match(fixes, /Add a Person or Organization/);
-    assert.match(fixes, /isn't on the page \(https:\/\/ada\.example\/#website\)/);
+    assert.match(fixes, /not on the page \(https:\/\/ada\.example\/#website\)/);
   });
 
   test('a sitemap index found through robots.txt, not listed there otherwise', async () => {
@@ -149,7 +149,7 @@ describe('check', () => {
     });
     const item = unlisted.items.find((i) => i.id === 'sitemap');
     assert.equal(item?.status, 'warn');
-    assert.match(item?.fixes[0] ?? '', /add "Sitemap: https:\/\/ada\.example\/sitemap-index\.xml"/);
+    assert.match(item?.fixes[0] ?? '', /Add "Sitemap: https:\/\/ada\.example\/sitemap-index\.xml" to robots\.txt/);
   });
 
   test('a home page that only redirects (meta refresh) is followed', async () => {

@@ -15,6 +15,8 @@ describe('<Kutip /> page URLs', () => {
   test('follow the site\'s trailing-slash rules, like the files do', () => {
     assert.equal(relativePath(config, '/'), '');
     assert.equal(relativePath(config, '/about'), 'about/');
+    assert.equal(relativePath({ ...config, format: 'file' }, '/index.html'), '');
+    assert.equal(relativePath({ ...config, format: 'file' }, '/index'), '');
     assert.equal(relativePath({ ...config, format: 'file' }, '/about/'), 'about');
     assert.equal(relativePath({ ...config, trailingSlash: 'never' }, '/about/'), 'about');
     assert.equal(relativePath({ ...config, trailingSlash: 'always', format: 'file' }, '/about'), 'about/');

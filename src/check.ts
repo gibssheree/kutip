@@ -118,26 +118,26 @@ export async function check(input: string, options: CheckOptions = {}): Promise<
     const noindexHeader = /noindex/i.test(home.headers.get('x-robots-tag') ?? '');
     if (!home.ok) {
       status = 'fail';
-      fixes.push(`The page answers with HTTP ${home.status}. It needs to answer 200 for anything to read it.`);
+      fixes.push(`Answers HTTP ${home.status}. It needs to answer 200.`);
     }
     if (info.noindex || noindexHeader) {
       status = 'fail';
-      fixes.push(`The page says noindex (${noindexHeader ? 'X-Robots-Tag header' : 'robots meta tag'}), so search and answer engines will leave it out. Remove it.`);
+      fixes.push(`Says noindex (${noindexHeader ? 'X-Robots-Tag header' : 'robots meta tag'}), so it's left out of search and answers. Remove it.`);
     }
     if (info.title) found.push('title');
     else fixes.push('Add a <title>.');
     if (info.description) found.push('description');
-    else fixes.push('Add <meta name="description" content="…">: one or two sentences on who or what this is. Answer engines often quote it.');
+    else fixes.push('Add a meta description: a sentence or two on who or what this is.');
     if (info.canonical) {
       found.push('canonical');
       try {
-        if (new URL(info.canonical, finalUrl).origin !== origin) fixes.push(`The canonical URL points to another site (${info.canonical}). Point it at this page.`);
+        if (new URL(info.canonical, finalUrl).origin !== origin) fixes.push(`The canonical URL points to another site (${info.canonical}).`);
       } catch {
-        fixes.push(`The canonical URL isn't a valid address (${info.canonical}).`);
+        fixes.push(`The canonical URL isn't valid (${info.canonical}).`);
       }
-    } else fixes.push('Add <link rel="canonical" href="…"> with the page\'s own full URL, so every copy of the page counts as one.');
+    } else fixes.push('Add a canonical link to the page\'s own URL.');
     if (info.language) found.push('language');
-    else fixes.push('Add a language to the page: <html lang="en">.');
+    else fixes.push('Add a language: <html lang="en">.');
     if (status === 'pass' && fixes.length) status = 'warn';
     items.push({ id: 'page', label: 'Page', status, summary: found.length ? list(found) : 'no title, description, canonical or language', fixes });
   }
@@ -151,20 +151,20 @@ export async function check(input: string, options: CheckOptions = {}): Promise<
     let summary = main.length ? main.join(', ') : 'none';
     if (info.jsonLdErrors.length) {
       status = 'fail';
-      fixes.push(`${plural(info.jsonLdErrors.length, 'JSON-LD block isn\'t', 'JSON-LD blocks aren\'t')} valid JSON (${info.jsonLdErrors[0]}). Fix it, or nothing in it can be read.`);
+      fixes.push(`${plural(info.jsonLdErrors.length, 'JSON-LD block isn\'t', 'JSON-LD blocks aren\'t')} valid JSON (${info.jsonLdErrors[0]}).`);
     }
     if (info.jsonLd.length === 0) {
       status = 'fail';
       if (!info.jsonLdErrors.length) summary = 'none found';
-      fixes.push('Add schema.org JSON-LD to the page: a WebSite, the Person or Organization behind it, and the page. It tells search and answer engines who the site is about.');
+      fixes.push('Add JSON-LD: a WebSite, its owner (Person or Organization) and the page.');
     } else {
       const contexts = JSON.stringify(info.jsonLd.map((n) => (n && typeof n === 'object' ? (n as Record<string, unknown>)['@context'] : undefined)));
-      if (!/schema\.org/i.test(contexts)) fixes.push('Set "@context": "https://schema.org" on the JSON-LD.');
-      if (!types.includes('WebSite')) fixes.push('Add a WebSite node (its name and url), so the pages join up into one site.');
-      if (!types.some((t) => OWNER_TYPES.has(t))) fixes.push('Add a Person or Organization node for who the site belongs to, with sameAs links to their profiles elsewhere.');
-      if (!types.some((t) => /Page$/.test(t))) fixes.push('Add a node for the page itself (WebPage, or ProfilePage, AboutPage…).');
+      if (!/schema\.org/i.test(contexts)) fixes.push('Set "@context": "https://schema.org".');
+      if (!types.includes('WebSite')) fixes.push('Add a WebSite node.');
+      if (!types.some((t) => OWNER_TYPES.has(t))) fixes.push('Add a Person or Organization node, with sameAs links to its profiles.');
+      if (!types.some((t) => /Page$/.test(t))) fixes.push('Add a node for the page (WebPage, ProfilePage…).');
       const dangling = referencesResolve(info.jsonLd);
-      if (dangling.length) fixes.push(`${plural(dangling.length, 'reference points', 'references point')} at an @id that isn't on the page (${dangling.slice(0, 2).join(', ')}). Add the node or fix the @id.`);
+      if (dangling.length) fixes.push(`${plural(dangling.length, 'reference points', 'references point')} at an @id not on the page (${dangling.slice(0, 2).join(', ')}).`);
       if (status === 'pass' && fixes.length) status = 'warn';
     }
     items.push({ id: 'json-ld', label: 'JSON-LD', status, summary, fixes });
@@ -179,19 +179,19 @@ export async function check(input: string, options: CheckOptions = {}): Promise<
     if (!llms || !llms.ok) {
       status = 'fail';
       summary = llms ? `not found (HTTP ${llms.status})` : 'could not be fetched';
-      fixes.push('Add /llms.txt: the site in plain Markdown (a # title, a > one-line summary, then lists of links with a line on each). AI assistants read it instead of your HTML.');
+      fixes.push('Add /llms.txt: a # title, a > one-line summary, then links to your pages.');
     } else if (looksLikeHtml(llms)) {
       status = 'fail';
       summary = 'answers with a web page, not text';
-      fixes.push('/llms.txt sends back HTML (often a single-page app answering every address with its home page). Serve a Markdown file there, as text/plain or text/markdown.');
+      fixes.push('/llms.txt sends back a web page. Serve a Markdown file there.');
     } else {
       const text = llms.text;
       const links = (text.match(/\[[^\]]*\]\([^)]+\)/g) ?? []).length;
       summary = `${kb(text)}, ${plural(links, 'link')}`;
-      if (!/^\s*# \S/.test(text)) fixes.push('Start llms.txt with the site\'s name as a "# " heading.');
-      if (!/^> \S/m.test(text)) fixes.push('Add a one-line summary under the title, starting with "> ".');
-      if (links === 0) fixes.push('List the site\'s main pages in llms.txt as [Title](https://…): what it\'s for.');
-      if (text.length > 100_000) fixes.push('llms.txt is long (over 100 KB). Keep it to a summary and links, and put the full text in llms-full.txt.');
+      if (!/^\s*# \S/.test(text)) fixes.push('Start llms.txt with a "# " title.');
+      if (!/^> \S/m.test(text)) fixes.push('Add a "> " one-line summary under the title.');
+      if (links === 0) fixes.push('List your main pages: [Title](https://…): a line on each.');
+      if (text.length > 100_000) fixes.push('Over 100 KB. Keep llms.txt short; the full text goes in llms-full.txt.');
       if (fixes.length) status = 'warn';
     }
     items.push({ id: 'llms.txt', label: 'llms.txt', status, summary, fixes });
@@ -220,7 +220,7 @@ export async function check(input: string, options: CheckOptions = {}): Promise<
     if (!robotsFile || !robotsFile.ok || looksLikeHtml(robotsFile)) {
       status = 'warn';
       summary = robotsFile?.ok ? 'answers with a web page, not text' : 'not found';
-      fixes.push('Add /robots.txt. Without one every crawler may come in, but it\'s where crawlers look for your sitemap (a "Sitemap: https://…" line).');
+      fixes.push('Add /robots.txt with a "Sitemap:" line.');
     } else {
       robots = parseRobots(robotsFile.text);
       const path = new URL(finalUrl).pathname;
@@ -229,11 +229,11 @@ export async function check(input: string, options: CheckOptions = {}): Promise<
       const blockedTraining = blocked.filter((c) => c.use === 'training');
       if (blockedAnswers.length) {
         status = 'fail';
-        fixes.push(`Keeps out ${list(blockedAnswers.map((c) => c.token))}, which ${blockedAnswers.length === 1 ? 'reads' : 'read'} pages to answer people's questions and search. Allow ${blockedAnswers.length === 1 ? 'it' : 'them'} (User-agent: ${blockedAnswers[0]?.token} / Allow: /), or this site can't be cited there.`);
+        fixes.push(`Keeps out ${list(blockedAnswers.map((c) => c.token))}, which ${blockedAnswers.length === 1 ? 'answers' : 'answer'} questions and search. Allow ${blockedAnswers.length === 1 ? 'it, or it' : 'them, or they'} can't cite you.`);
       }
       if (blockedTraining.length) {
         if (status === 'pass') status = 'warn';
-        fixes.push(`Keeps out ${list(blockedTraining.map((c) => c.token))} (training). The models will know less about this site. Fine if that's what you want; otherwise allow ${blockedTraining.length === 1 ? 'it' : 'them'}.`);
+        fixes.push(`Keeps out ${list(blockedTraining.map((c) => c.token))} (training). Fine if you mean it.`);
       }
       const key = ['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'];
       const allowedKey = key.filter((k) => !blocked.some((c) => c.token === k));
@@ -250,7 +250,8 @@ export async function check(input: string, options: CheckOptions = {}): Promise<
     let status: Status = 'pass';
     let summary = 'not found';
     const listed = robots?.sitemaps ?? [];
-    const candidates = [...new Set([...listed, at('/sitemap.xml'), at('/sitemap-index.xml'), at('/sitemap_index.xml')])];
+    // (at most a few: a robots.txt can list dozens of sitemaps)
+    const candidates = [...new Set([...listed.slice(0, 3), at('/sitemap.xml'), at('/sitemap-index.xml'), at('/sitemap_index.xml')])];
     let found: { url: string; text: string } | undefined;
     for (const url of candidates) {
       const r = await tryGet(url);
@@ -261,7 +262,7 @@ export async function check(input: string, options: CheckOptions = {}): Promise<
     }
     if (!found) {
       status = 'fail';
-      fixes.push('Add /sitemap.xml listing every page (and the pictures on them), and point to it from robots.txt with a "Sitemap: https://…" line.');
+      fixes.push('Add /sitemap.xml and point to it from robots.txt.');
     } else {
       let urls = 0;
       let images = 0;
@@ -281,7 +282,7 @@ export async function check(input: string, options: CheckOptions = {}): Promise<
       const where = new URL(found.url).pathname;
       summary = `${plural(urls, 'page')}${images ? `, ${plural(images, 'image')}` : ''}${note} (${where})`;
       if (urls === 0) fixes.push(`The sitemap at ${where} lists no pages.`);
-      if (robots && listed.length === 0) fixes.push(`Point to the sitemap from robots.txt: add "Sitemap: ${found.url}".`);
+      if (robots && listed.length === 0) fixes.push(`Add "Sitemap: ${found.url}" to robots.txt.`);
       if (fixes.length) status = 'warn';
     }
     items.push({ id: 'sitemap', label: 'Sitemap', status, summary, fixes });

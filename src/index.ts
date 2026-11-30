@@ -58,6 +58,8 @@ export function pageFromHtml(html: string, url: string, options: FromHtmlOptions
   if (info.canonical) {
     try {
       const canonical = new URL(info.canonical, url);
+      // (/index and /index.html are the folder's own page: /)
+      canonical.pathname = canonical.pathname.replace(/\/index(\.html?)?$/, '/');
       if (!options.siteUrl || canonical.origin === new URL(options.siteUrl).origin) pageUrl = canonical.href;
     } catch {}
   }

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { buildDir, pathMatches, pathOf } from '../src/node.ts';
+import { arrange, buildDir, pathMatches, pathOf } from '../src/node.ts';
 
 const html = (title: string, body = '', head = '') =>
   `<!doctype html><html lang="en"><head><title>${title} | Ada</title><meta name="description" content="${title} page.">${head}</head><body><main><h1>${title}</h1>${body}</main></body></html>`;
@@ -23,6 +23,27 @@ describe('paths', () => {
     assert.ok(!pathMatches('/tags/*', '/tags/x/y'));
     assert.ok(pathMatches('/about', '/about/'));
     assert.ok(!pathMatches('/about', '/about-us'));
+  });
+});
+
+describe('arrange', () => {
+  test('a picture on most pages (the share image) is listed once, on the first page', () => {
+    const og = 'https://ada.example/og.png';
+    const pages = arrange(
+      [
+        { url: 'https://ada.example/b', title: 'B', images: [og, 'https://ada.example/b.jpg'] },
+        { url: 'https://ada.example/', title: 'Home', images: [og] },
+        { url: 'https://ada.example/c', title: 'C', images: [{ url: og }] },
+        { url: 'https://ada.example/d', title: 'D' },
+      ],
+      { name: 'Ada', url: 'https://ada.example' },
+    );
+    assert.deepEqual(pages.map((p) => [p.url, p.images]), [
+      ['https://ada.example/', [og]],
+      ['https://ada.example/b', ['https://ada.example/b.jpg']],
+      ['https://ada.example/c', undefined],
+      ['https://ada.example/d', undefined],
+    ]);
   });
 });
 

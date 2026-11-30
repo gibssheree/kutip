@@ -1,0 +1,48 @@
+---
+// The address box. A plain GET form to /check, so it works without any script too.
+interface Props {
+  id?: string;
+}
+const { id = 'url' } = Astro.props;
+---
+
+<form class="checker" action="/check" method="get" role="search" data-checker>
+  <label class="visually-hidden" for={id}>Your site's address</label>
+  <input id={id} name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="your-site.com" required maxlength="2000" />
+  <button class="go" type="submit">Check</button>
+</form>
+
+<style>
+  .checker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 440px;
+    padding: 5px 5px 5px 20px;
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 8px 28px rgb(31 30 29 / 0.07);
+    transition: box-shadow 0.25s var(--ease);
+  }
+  .checker:focus-within {
+    box-shadow:
+      0 0 0 1.5px var(--violet),
+      0 8px 28px rgb(139 133 255 / 0.18);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 500 16px/1 var(--font-ui);
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+</style>

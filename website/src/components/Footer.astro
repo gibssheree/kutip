@@ -1,0 +1,181 @@
+---
+// A calm foot: a line of links, then the name, big, made of the same living
+// dots as the banner (here The Night Watch, dark all over so every letter
+// fills; a mist drifting through it, dots shimmering at the pointer). The letters are a window onto the dither: a
+// layer of page colour with the word cut out of it sits over the canvas.
+// Hover the name (or hold it) and it becomes a quote: the marks slide out.
+import nightWatch from '../assets/night-watch.webp';
+import { links } from '../lib/site.mjs';
+---
+
+<footer class="wrap footer">
+  <div class="row">
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href={links.github} rel="noopener">GitHub</a>
+      <a href={links.npm} rel="noopener">npm</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/privacy">Privacy</a>
+    </nav>
+    <p class="made">Made in Bali by <a href="https://gilbertsambow.com">gilbertsambow</a> &amp; <a href="https://claude.com/claude-code">Claude</a></p>
+  </div>
+
+  <div class="word" tabindex="0" role="img" aria-label="kutip, Indonesian for to quote" data-word>
+    <div class="art" data-src={nightWatch.src}><canvas></canvas></div>
+    <p class="cut title" aria-hidden="true"><span class="mark">“</span>kutip<span class="mark">”</span></p>
+    <p class="marks title" aria-hidden="true"><span class="mark">“</span><span class="ghost">kutip</span><span class="mark">”</span></p>
+  </div>
+</footer>
+
+<script>
+  import { toRgba } from '../lib/dither/image';
+  import { mountLiveDither } from '../lib/dither/live';
+
+  const word = document.querySelector<HTMLElement>('[data-word]');
+  const box = word?.querySelector<HTMLElement>('.art');
+  const art = box?.querySelector<HTMLCanvasElement>('canvas');
+  if (word && box && art) {
+    const ink = () => toRgba(getComputedStyle(word).getPropertyValue('--dither-ink').trim() || '#1f1e1d');
+    const live = mountLiveDither(box, art, {
+      src: box.dataset.src!,
+      cell: 2,
+      contrast: 0.85,
+      fade: 1,
+      calm: 0,
+      mist: 0.4,
+      lift: 0,
+      light: { contrast: 0.85, sharpen: 1, half: 0.6, mist: 0.4, calm: 0, fade: 1 },
+      radius: 34,
+      focus: () => [0.5, 0.5] as const,
+      // (the painting's dark parts take the ink in both schemes: in the dark, as light dots)
+      colors: () => ({ ink: ink(), gold: ink(), dark: false }),
+    });
+    // (without WebGL: the word in plain ink)
+    if (!live) word.classList.add('plain');
+    let queued = 0;
+    let pointer: { x: number; y: number } | null = null;
+    word.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || !live) return;
+      pointer = { x: e.clientX, y: e.clientY };
+      queued ||= requestAnimationFrame(() => {
+        queued = 0;
+        if (!pointer) return;
+        const r = box.getBoundingClientRect();
+        live.point(pointer.x - r.left, pointer.y - r.top);
+      });
+    });
+  }
+</script>
+
+<style>
+  .footer {
+    margin-top: clamp(96px, 13vw, 160px);
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 24px;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+  }
+  nav a,
+  .made a {
+    transition: color 0.2s var(--ease);
+  }
+  nav a:hover,
+  .made a:hover {
+    color: var(--ink);
+  }
+  .made {
+    color: var(--muted);
+  }
+
+  /* the word: dots, seen through letters cut out of the page */
+  .word {
+    position: relative;
+    isolation: isolate;
+    margin-top: clamp(28px, 5vw, 56px);
+    overflow: clip;
+    font-size: clamp(120px, 27vw, 330px);
+    cursor: default;
+    user-select: none;
+    outline: none;
+  }
+  .art {
+    position: absolute;
+    inset: 0;
+    background: var(--page); /* (the backdrop the letters blend onto: the page, then its dots) */
+  }
+  .art canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    image-rendering: pixelated;
+    opacity: 0;
+    transition: opacity 0.15s var(--ease);
+  }
+  .art canvas[data-painted] {
+    opacity: 1;
+  }
+  .cut,
+  .marks {
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding: 0.1em 0 0.1em;
+    line-height: 0.82;
+    letter-spacing: -0.05em;
+  }
+  /* page colour with the word in black, lightened onto the dots: the page
+     wins everywhere but inside the letters, where the dots show through
+     (in the dark, the word in white, darkened onto them) */
+  .cut {
+    position: relative;
+    background: var(--page);
+    color: #000;
+    mix-blend-mode: lighten;
+  }
+  .cut .mark {
+    color: var(--page);
+  }
+  .marks {
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    pointer-events: none;
+  }
+  .marks .mark {
+    color: var(--violet);
+  }
+  @media (prefers-color-scheme: dark) {
+    .cut {
+      color: #fff;
+      mix-blend-mode: darken;
+    }
+  }
+  .plain .cut {
+    color: var(--ink);
+    mix-blend-mode: normal;
+  }
+
+  /* the marks have no width until the name is hovered, then slide out (both layers, so they stay in step) */
+  .mark {
+    display: inline-block;
+    max-width: 0;
+    overflow: hidden;
+    transition: max-width 0.7s var(--ease);
+  }
+  .word:hover .mark,
+  .word:focus-visible .mark,
+  .word:active .mark {
+    max-width: 0.5em;
+  }
+</style>

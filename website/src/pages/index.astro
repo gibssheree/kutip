@@ -1,0 +1,564 @@
+---
+import { Code } from 'astro:components';
+import athens from '../assets/athens.webp';
+import CheckForm from '../components/CheckForm.astro';
+import Scene from '../components/Scene.astro';
+import Base from '../layouts/Base.astro';
+import { samples } from '../lib/sample';
+import { gilbert, links, site } from '../lib/site.mjs';
+
+const themes = { light: 'github-light', dark: 'github-dark-dimmed' } as const;
+// (each file twice over, so its feed can loop without a seam)
+const feed = (text: string) => ({ loop: `${text}\n${text}\n`, lines: text.split('\n').length });
+const files = [
+  { name: 'llms.txt', lang: 'markdown', ...feed(samples.llms) },
+  { name: 'JSON-LD', lang: 'json', ...feed(samples.jsonLd) },
+  { name: 'sitemap.xml', lang: 'xml', ...feed(samples.sitemap) },
+  { name: 'robots.txt', lang: 'txt', ...feed(samples.robots) },
+];
+
+const install = [
+  {
+    name: 'Astro',
+    lang: 'js',
+    code: `// astro.config.mjs
+import kutip from 'kutip/astro';
+
+export default defineConfig({
+  site: 'https://your-site.com',
+  integrations: [kutip({ name: 'Your Name' })],
+});
+
+// your layout's <head>
+<Kutip title={title} description={description} />`,
+  },
+  {
+    name: 'Any site',
+    lang: 'js',
+    code: `// after your build (Next.js export, Eleventy, Hugo, Vite…)
+import { buildDir } from 'kutip/node';
+
+await buildDir('dist', {
+  name: 'Your Name',
+  url: 'https://your-site.com',
+});`,
+  },
+  {
+    name: 'Check',
+    lang: 'bash',
+    code: `npx kutip check your-site.com`,
+  },
+];
+
+const software = {
+  '@type': 'SoftwareApplication',
+  '@id': `${site.url}/#software`,
+  name: 'Kutip',
+  description: site.description,
+  url: `${site.url}/`,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Any',
+  softwareVersion: site.version,
+  license: 'https://spdx.org/licenses/MIT.html',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  author: { '@id': gilbert.id },
+  sameAs: [links.npm, links.github],
+};
+---
+
+<Base title="Kutip" description={site.description} nodes={[software]}>
+  <section class="head">
+    <div class="banner" aria-hidden="true">
+      <div class="art" data-dither data-src={athens.src}><canvas></canvas></div>
+    </div>
+    <div class="wrap pitch">
+      <h1 class="title">Be the source AI quotes.</h1>
+      <p class="sub">Make your site easy for ChatGPT, Claude and Perplexity to read and cite.</p>
+      <CheckForm id="home-url" />
+      <button class="npm" type="button" data-copy="npm i kutip" aria-label="Copy: npm i kutip">
+        <code>npm i kutip</code>
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" fill="none" stroke="currentColor" stroke-width="1.8"></path></svg>
+      </button>
+    </div>
+  </section>
+
+  <Scene />
+
+  <section class="wrap files" aria-labelledby="files-title">
+    <h2 id="files-title" class="title">Written for you, on every build.</h2>
+    <div class="grid">
+      {
+        files.map((f) => (
+          <article class="file" data-spot style={`--dur: ${Math.max(14, f.lines * 1.5)}s`}>
+            <h3>
+              <i aria-hidden="true" />
+              {f.name}
+            </h3>
+            <div class="peek">
+              <div class="feed">
+                <Code code={f.loop} lang={f.lang as never} themes={themes} />
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="wrap install" aria-labelledby="install-title" data-tabs>
+    <div class="lead">
+      <h2 id="install-title" class="title">Add it in a minute.</h2>
+      <div class="seg" role="tablist" aria-label="How to add Kutip">
+        <span class="thumb" aria-hidden="true"></span>
+        {
+          install.map((t, i) => (
+            <button type="button" role="tab" id={`tab-${i}`} aria-controls={`panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+              {t.name}
+            </button>
+          ))
+        }
+      </div>
+      <a class="more" href="/docs">Docs →</a>
+    </div>
+    <div class="box">
+      <span class="glow" aria-hidden="true"></span>
+      {
+        install.map((t, i) => (
+          <div class="panel" role="tabpanel" id={`panel-${i}`} aria-labelledby={`tab-${i}`} hidden={i !== 0}>
+            <Code code={t.code} lang={t.lang as never} themes={themes} />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { mountDitheredImage, toRgba } from '../lib/dither/image';
+  import { mountLiveDither } from '../lib/dither/live';
+  import type { Rgba } from '../lib/dither/tokens';
+
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => dark.matches;
+
+  // The banner: The School of Athens in dots, the way gilbertsambow.com draws its angels.
+  // Plato and Aristotle stay in view; a mist drifts across, and dots shimmer at the pointer.
+  const box = document.querySelector<HTMLElement>('[data-dither]');
+  const art = box?.querySelector<HTMLCanvasElement>('canvas');
+  if (box && art) {
+    const css = (name: string, fallback: string) => toRgba(getComputedStyle(box).getPropertyValue(name).trim() || fallback);
+    const focus = () => (box.clientWidth < 640 ? ([0.5, 0.5] as const) : ([0.5, 0.45] as const));
+    const live = mountLiveDither(box, art, {
+      src: box.dataset.src!,
+      cell: 2,
+      contrast: 1.1,
+      fade: 0.62,
+      calm: 110,
+      mist: 0.55,
+      lift: 0.2,
+      light: { contrast: 1.5, sharpen: 1, half: 0.5, mist: 0.4, calm: 110, fade: 0.66 },
+      radius: 26,
+      focus,
+      colors: () => ({ ink: css('--dither-ink', '#1f1e1d'), gold: css('--dither-ink', '#1f1e1d'), dark: isDark() }),
+    });
+    const flat = live
+      ? null
+      : mountDitheredImage(box, art, {
+          src: box.dataset.src!,
+          method: 'blue-noise',
+          cell: 2,
+          contrast: 1.15,
+          sharpen: 0.35,
+          fit: 'cover',
+          fade: 0.62,
+          calm: 110,
+          focus,
+          palette: () => {
+            const ink = css('--dither-ink', '#1f1e1d');
+            const half: Rgba = [ink[0], ink[1], ink[2], isDark() ? 0.42 : 0.3];
+            const paper: Rgba = [0, 0, 0, 0];
+            return isDark() ? [paper, half, ink] : [ink, half, paper];
+          },
+          stir: { radius: 26, color: () => css('--dither-ink', '#1f1e1d') },
+        });
+    let pointer: { x: number; y: number } | null = null;
+    let queued = 0;
+    box.closest<HTMLElement>('.head')!.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      pointer = { x: e.clientX, y: e.clientY };
+      queued ||= requestAnimationFrame(() => {
+        queued = 0;
+        if (!pointer) return;
+        const r = box.getBoundingClientRect();
+        if (live) live.point(pointer.x - r.left, pointer.y - r.top);
+        else flat?.stir(pointer.x - r.left, pointer.y - r.top);
+      });
+    });
+  }
+
+  // npm i kutip: copies itself
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!);
+        button.dataset.done = '';
+        setTimeout(() => delete button.dataset.done, 1400);
+      } catch {}
+    });
+  }
+
+  // A soft light follows the pointer across the file cards.
+  for (const card of document.querySelectorAll<HTMLElement>('[data-spot]')) {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--x', `${e.clientX - r.left}px`);
+      card.style.setProperty('--y', `${e.clientY - r.top}px`);
+    });
+  }
+
+  // Tabs with a sliding thumb; arrow keys move between them.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    const thumb = root.querySelector<HTMLElement>('.thumb');
+    let first = true;
+    const select = (index: number, focus = false) => {
+      tabs.forEach((tab, i) => {
+        const on = i === index;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        if (panels[i]) panels[i].hidden = !on;
+      });
+      // (a switch writes the new code in, line by line)
+      const panel = panels[index];
+      if (panel && !first) {
+        panel.querySelectorAll<HTMLElement>('.line').forEach((line, n) => line.style.setProperty('--i', String(n)));
+        panel.classList.remove('writing');
+        void panel.offsetWidth;
+        panel.classList.add('writing');
+      }
+      const tab = tabs[index];
+      if (thumb && tab) {
+        thumb.style.width = `${tab.offsetWidth}px`;
+        thumb.style.transform = `translateX(${tab.offsetLeft}px)`;
+      }
+      if (focus) tab?.focus();
+    };
+    select(0);
+    first = false;
+    requestAnimationFrame(() => root.classList.add('ready'));
+    addEventListener('resize', () => select(tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true')));
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i));
+      tab.addEventListener('keydown', (event) => {
+        const next = event.key === 'ArrowRight' ? i + 1 : event.key === 'ArrowLeft' ? i - 1 : null;
+        if (next === null) return;
+        event.preventDefault();
+        select((next + tabs.length) % tabs.length, true);
+      });
+    });
+  }
+</script>
+
+<style>
+  /* ── the head: the banner, then the words ─────────────────────── */
+  .head {
+    position: relative;
+    margin-top: -64px; /* (under the header, whose words sit on the banner's calm sky) */
+  }
+  .banner {
+    position: relative;
+    height: clamp(320px, 44vw, 560px);
+    overflow: hidden;
+  }
+  .art {
+    position: absolute;
+    inset: 0;
+  }
+  .art canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    image-rendering: pixelated;
+    opacity: 0;
+    transition: opacity 0.15s var(--ease);
+  }
+  .art canvas[data-painted] {
+    opacity: 1;
+  }
+  .pitch {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 22px;
+    margin-top: clamp(-96px, -7vw, -40px);
+    text-align: center;
+  }
+  h1 {
+    font-size: clamp(46px, 7.2vw, 92px);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+  .sub {
+    max-width: 30em;
+    color: var(--ink-2);
+    font-size: clamp(16px, 1.5vw, 18px);
+  }
+  .npm {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.2s var(--ease);
+  }
+  .npm code {
+    font-size: 13px;
+  }
+  .npm:hover {
+    color: var(--ink);
+  }
+  .npm[data-done] {
+    color: var(--violet-ink);
+  }
+
+  /* ── what it writes: four feeds that keep moving ─────────────── */
+  .files,
+  .install {
+    margin-top: clamp(80px, 10vw, 128px);
+  }
+  .files h2,
+  .install h2 {
+    font-size: clamp(32px, 4.4vw, 50px);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: clamp(24px, 3vw, 36px);
+  }
+  .file {
+    position: relative;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--hairline);
+    transition:
+      transform 0.35s var(--ease),
+      box-shadow 0.35s var(--ease);
+  }
+  .file::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(260px circle at var(--x, 50%) var(--y, 0%), rgb(139 133 255 / 0.12), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.35s var(--ease);
+    pointer-events: none;
+  }
+  .file:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 14px 36px rgb(31 30 29 / 0.1);
+  }
+  .file:hover::before {
+    opacity: 1;
+  }
+  .file h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px 2px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .file h3 i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--violet);
+    animation: breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.35;
+      transform: scale(0.7);
+    }
+  }
+  .peek {
+    position: relative;
+    height: 260px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent), linear-gradient(90deg, #000 82%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent), linear-gradient(90deg, #000 82%, transparent);
+    mask-composite: intersect;
+  }
+  .feed {
+    animation: feed var(--dur, 30s) linear infinite;
+  }
+  .file:hover .feed {
+    animation-play-state: paused;
+  }
+  @keyframes feed {
+    to {
+      transform: translateY(-50%);
+    }
+  }
+  .peek :global(pre.astro-code) {
+    padding: 8px 16px 0;
+    overflow: hidden;
+    border-radius: 0;
+    background-color: transparent !important;
+    font-size: 11px;
+    line-height: 1.7;
+    white-space: pre;
+  }
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  /* (on a phone, a row to swipe through) */
+  @media (max-width: 560px) {
+    .grid {
+      display: flex;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 2px var(--gutter) 8px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .grid::-webkit-scrollbar {
+      display: none;
+    }
+    .file {
+      flex: 0 0 80%;
+      scroll-snap-align: start;
+    }
+  }
+
+  /* ── add it: the words on the left, the code on the right ─────── */
+  .install {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: center;
+    gap: clamp(28px, 6vw, 80px);
+  }
+  .lead {
+    display: grid;
+    justify-items: start;
+    gap: 24px;
+  }
+  .seg {
+    position: relative;
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--raised);
+  }
+  .seg button {
+    position: relative;
+    z-index: 1;
+    height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 500 14px/1 var(--font-ui);
+    cursor: pointer;
+    transition: color 0.25s var(--ease);
+  }
+  .seg button[aria-selected='true'] {
+    color: var(--ink);
+  }
+  .thumb {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow: 0 1px 3px rgb(31 30 29 / 0.12);
+  }
+  .ready .thumb {
+    transition:
+      transform 0.45s var(--ease),
+      width 0.45s var(--ease);
+  }
+  .more {
+    color: var(--ink-2);
+    font-size: 14px;
+    transition: color 0.2s var(--ease);
+  }
+  .more:hover {
+    color: var(--ink);
+  }
+  .box {
+    position: relative;
+    min-width: 0;
+  }
+  /* a soft light in his pastels, drifting slowly behind the code */
+  .glow {
+    position: absolute;
+    inset: -12% -8%;
+    z-index: 0;
+    background:
+      radial-gradient(42% 52% at 22% 38%, rgb(255 154 139 / 0.55), transparent 70%),
+      radial-gradient(42% 52% at 78% 28%, rgb(143 184 255 / 0.55), transparent 70%),
+      radial-gradient(46% 56% at 55% 82%, rgb(199 156 242 / 0.5), transparent 70%),
+      radial-gradient(30% 40% at 90% 85%, rgb(255 197 139 / 0.45), transparent 70%);
+    filter: blur(34px);
+    animation: drift 18s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes drift {
+    to {
+      transform: translate(3%, -4%) rotate(8deg) scale(1.06);
+    }
+  }
+  .panel {
+    position: relative;
+    z-index: 1;
+  }
+  .box :global(pre.astro-code) {
+    min-height: 236px;
+    padding: 22px 24px;
+    background-color: var(--card) !important;
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 24px 60px rgb(31 30 29 / 0.1);
+    font-size: 13px;
+  }
+  .box :global(.line) {
+    display: inline-block;
+  }
+  .writing :global(.line) {
+    animation: write 0.5s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  @keyframes write {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
+  @media (max-width: 820px) {
+    .install {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

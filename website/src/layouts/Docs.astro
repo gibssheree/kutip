@@ -1,0 +1,174 @@
+---
+// The layout for Markdown pages (the docs, privacy): the text, with a list of its sections alongside.
+import Base from './Base.astro';
+
+interface Props {
+  frontmatter: { title: string; description: string; toc?: boolean };
+  headings: { depth: number; slug: string; text: string }[];
+}
+
+const { frontmatter, headings } = Astro.props;
+const toc = frontmatter.toc !== false ? headings.filter((h) => h.depth === 2 || h.depth === 3) : [];
+---
+
+<Base title={frontmatter.title} description={frontmatter.description} type="TechArticle">
+  <div class={`wrap docs ${toc.length ? 'with-toc' : ''}`}>
+    {
+      toc.length > 0 && (
+        <nav class="toc" aria-label="On this page">
+          <p class="label">On this page</p>
+          <ol>
+            {toc.map((h) => (
+              <li class={`d${h.depth}`}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+    <article class="prose">
+      <slot />
+    </article>
+  </div>
+</Base>
+
+<style>
+  .docs {
+    padding-top: clamp(32px, 6vw, 64px);
+  }
+  .with-toc {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 80px);
+    align-items: start;
+  }
+  .toc {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    font-size: 14px;
+  }
+  .toc ol {
+    display: grid;
+    gap: 7px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .toc a {
+    color: var(--ink-2);
+    transition: color 0.2s var(--ease);
+  }
+  .toc a:hover {
+    color: var(--ink);
+  }
+  .toc .d3 {
+    padding-left: 12px;
+    font-size: 13.5px;
+  }
+  @media (max-width: 900px) {
+    .with-toc {
+      grid-template-columns: 1fr;
+    }
+    .toc {
+      display: none;
+    }
+  }
+
+  .prose {
+    max-width: 720px;
+    min-width: 0;
+  }
+  .prose :global(h1) {
+    font-family: var(--font-title);
+    font-size: clamp(40px, 6vw, 60px);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  .prose :global(h1 + p) {
+    margin-top: 14px;
+    font-size: 18px;
+  }
+  .prose :global(h2) {
+    margin-top: 64px;
+    font-family: var(--font-title);
+    font-size: clamp(28px, 4vw, 34px);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    scroll-margin-top: 16px;
+  }
+  .prose :global(h3) {
+    margin-top: 36px;
+    font-size: 17px;
+    scroll-margin-top: 16px;
+  }
+  .prose :global(p),
+  .prose :global(ul),
+  .prose :global(ol),
+  .prose :global(pre),
+  .prose :global(table),
+  .prose :global(blockquote) {
+    margin-top: 14px;
+  }
+  .prose :global(p),
+  .prose :global(li),
+  .prose :global(td) {
+    color: var(--ink-2);
+  }
+  .prose :global(strong) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .prose :global(a) {
+    color: var(--violet-ink);
+  }
+  .prose :global(li + li) {
+    margin-top: 6px;
+  }
+  .prose :global(ul),
+  .prose :global(ol) {
+    padding-left: 20px;
+  }
+  .prose :global(:not(pre) > code) {
+    padding: 0.12em 0.36em;
+    border-radius: 6px;
+    background: var(--raised);
+    color: var(--ink);
+    font-size: 0.86em;
+  }
+  .prose :global(table) {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 9px 16px 9px 0;
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose :global(th) {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .prose :global(td:first-child),
+  .prose :global(td code) {
+    white-space: nowrap;
+  }
+  .prose :global(blockquote) {
+    margin-inline: 0;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: var(--raised);
+  }
+  .prose :global(blockquote p) {
+    margin: 0;
+  }
+</style>

@@ -7,8 +7,10 @@ import { cleanTitle, pageFromHtml } from './index.ts';
 import { llmsFullTxt, llmsTxt } from './llms.ts';
 import { robotsTxt, type RobotsOptions } from './robots.ts';
 import { sitemapXml } from './sitemap.ts';
-import type { Page, SiteConfig } from './types.ts';
+import type { Image, Page, SiteConfig } from './types.ts';
 import { absolute, siteRoot } from './util.ts';
+
+export { createSafeFetch, isPublicAddress, BlockedAddressError, type SafeFetchOptions } from './safe-fetch.ts';
 
 export interface BuildOptions extends Omit<SiteConfig, 'pages'> {
   /** Pages to add, or to change by URL (`{ url: '/', type: 'ProfilePage' }`, `{ url: '/old', noindex: true }`). */
@@ -134,6 +136,19 @@ export function arrange(found: Page[], options: BuildOptions): Page[] {
     const rank = (p: string) => (p === '/' ? 0 : p.startsWith('/') ? 1 : 2); // the home page, this site, elsewhere
     return rank(pa) - rank(pb) || pa.localeCompare(pb, 'en', { numeric: true });
   });
+  // a picture on three or more pages and most of them (the logo, the share image) is the site's,
+  // not each page's: it's listed once, on the first page
+  const imageUrl = (image: string | Image) => (typeof image === 'string' ? image : image.url);
+  const counts = new Map<string, number>();
+  for (const page of pages) for (const url of new Set((page.images ?? []).map(imageUrl))) counts.set(url, (counts.get(url) ?? 0) + 1);
+  const shared = new Set([...counts].filter(([, n]) => n >= 3 && n > pages.length / 2).map(([url]) => url));
+  if (shared.size) {
+    pages.forEach((page, i) => {
+      if (i === 0 || !page.images) return;
+      page.images = page.images.filter((image) => !shared.has(imageUrl(image)));
+      if (page.images.length === 0) delete page.images;
+    });
+  }
   // sections: the ones asked for, else by first folder (a folder with pages under it)
   const folders = new Set(pages.map((p) => pathOfUrl(p.url).split('/').filter(Boolean)).filter((parts) => parts.length > 1).map((parts) => parts[0]));
   const groups = Object.entries(options.groups ?? {}).sort(([a], [b]) => b.length - a.length);

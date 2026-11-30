@@ -1,0 +1,28 @@
+---
+import CheckForm from '../components/CheckForm.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Not found" description="This page isn't here." noindex>
+  <section class="wrap lost">
+    <h1 class="title">“Nothing to quote here.”</h1>
+    <p><a href="/">Home</a> · <a href="/docs">Docs</a></p>
+    <CheckForm id="lost-url" />
+  </section>
+</Base>
+
+<style>
+  .lost {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 18px;
+    padding-top: clamp(48px, 10vw, 120px);
+  }
+  h1 {
+    font-size: clamp(40px, 7vw, 72px);
+  }
+  p {
+    color: var(--ink-2);
+  }
+</style>
