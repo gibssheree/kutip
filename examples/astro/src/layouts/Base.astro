@@ -1,0 +1,42 @@
+---
+import Kutip from 'kutip/astro/Kutip.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** schema.org type: ProfilePage, AboutPage, BlogPosting… */
+  type?: string;
+  image?: string;
+  published?: string;
+}
+
+const { title, description, type, image, published } = Astro.props;
+const site = 'Mara Okafor';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === site ? site : `${title} | ${site}`}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    {published && <meta property="article:published_time" content={published} />}
+    <!-- the page's JSON-LD, and a link to llms.txt -->
+    <Kutip title={title} description={description} type={type} image={image} published={published} />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="/">Home</a> · <a href="/about/">About</a> · <a href="/projects/">Projects</a> · <a href="/blog/">Blog</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer>© 2026 Mara Okafor</footer>
+  </body>
+</html>

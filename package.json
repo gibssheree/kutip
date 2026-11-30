@@ -1,0 +1,83 @@
+{
+  "name": "kutip",
+  "version": "0.1.0",
+  "description": "Make your website easy for AI answer engines (ChatGPT, Claude, Perplexity) and search to read and cite. Generates llms.txt, llms-full.txt, sitemap.xml and schema.org JSON-LD, with an Astro integration and a check command.",
+  "license": "MIT",
+  "author": {
+    "name": "gilbertsambow",
+    "url": "https://gilbertsambow.com"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    },
+    "./check": {
+      "types": "./dist/check.d.ts",
+      "import": "./dist/check.js"
+    },
+    "./astro": {
+      "types": "./dist/astro/index.d.ts",
+      "import": "./dist/astro/index.js"
+    },
+    "./astro/Kutip.astro": "./dist/astro/Kutip.astro",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "kutip": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/astro/Kutip.astro dist/astro/ && chmod +x dist/cli.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "example": "npm run build && npm --prefix examples/astro install --no-audit --no-fund && npm --prefix examples/astro run build",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "peerDependencies": {
+    "astro": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "astro": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "astro": "^7.4.13",
+    "typescript": "^7.0.2"
+  },
+  "keywords": [
+    "llms.txt",
+    "llms-full.txt",
+    "sitemap",
+    "json-ld",
+    "schema.org",
+    "structured-data",
+    "seo",
+    "geo",
+    "aeo",
+    "ai-search",
+    "chatgpt",
+    "claude",
+    "perplexity",
+    "astro",
+    "astro-integration",
+    "withastro"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

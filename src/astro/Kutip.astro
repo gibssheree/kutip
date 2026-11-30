@@ -1,0 +1,20 @@
+---
+// The page's schema.org JSON-LD (the site, its owner and this page, joined by
+// @id), and a link to llms.txt. Put it in your layout's <head>:
+//   <Kutip title="About" type="AboutPage" />
+// The site's details come from the kutip() integration in astro.config.
+import config from 'virtual:kutip';
+import { jsonLd } from '../index.js';
+import { kutipPage, type KutipProps } from './page.js';
+import { absolute } from '../util.js';
+
+type Props = KutipProps;
+
+const { llmsLink = true, ...props } = Astro.props;
+const ready = Boolean(config.site.url);
+const { graph } = ready ? kutipPage(config, Astro.url.pathname, props) : { graph: undefined };
+const llms = ready ? absolute(config.site, 'llms.txt') : undefined;
+---
+
+{graph && <script is:inline type="application/ld+json" set:html={jsonLd(graph)} />}
+{llmsLink && llms && <link rel="alternate" type="text/markdown" href={llms} title={`${config.site.name}, for AI assistants`} />}
