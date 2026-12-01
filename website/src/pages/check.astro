@@ -8,6 +8,9 @@ const rows = ['Page', 'JSON-LD', 'llms.txt', 'llms-full.txt', 'Sitemap', 'robots
 <Base title="Check a site" description="Can ChatGPT, Claude, Perplexity and search read and cite your site? Check its llms.txt, sitemap, JSON-LD and robots.txt, free.">
   <section class="wrap page">
     <div class="ask">
+      <p class="label">Checker</p>
+      <h1 class="title">Check a site.</h1>
+      <p class="lead">See what ChatGPT, Claude, Perplexity and search find on it, and what to fix.</p>
       <CheckForm id="check-url" />
       <p class="note">Free. Nothing is stored.</p>
     </div>
@@ -37,6 +40,17 @@ const rows = ['Page', 'JSON-LD', 'llms.txt', 'llms-full.txt', 'Sitemap', 'robots
     display: grid;
     justify-items: center;
     gap: 12px;
+    text-align: center;
+  }
+  .ask h1 {
+    font-size: clamp(38px, 5.5vw, 60px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .ask .lead {
+    margin-bottom: 10px;
+    color: var(--ink-2);
+    font-size: clamp(16px, 1.4vw, 18px);
   }
   .note {
     color: var(--muted);

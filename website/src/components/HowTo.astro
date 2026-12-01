@@ -1,14 +1,35 @@
 ---
 // How to use it, step by step: the steps on the left, a picture of each on
 // the right (a report, the code, the build, the report again). A toggle swaps
-// the middle two steps between Astro and any other static site. It plays
+// the middle two steps between any static site (kutip build) and Astro (the
+// integration). It plays
 // through on its own while in view, until someone picks a step. On a phone,
 // the picture comes first, the steps under it.
 import { Code } from 'astro:components';
+import SectionHead from './SectionHead.astro';
 
 const themes = { light: 'github-light', dark: 'github-dark-dimmed' } as const;
 
 const code = {
+  anyConfig: `// kutip.config.json, next to your package.json
+{
+  "url": "https://your-site.com",
+  "name": "Your Name",
+  "description": "One line on who you are.",
+  "owner": {
+    "type": "Person",
+    "name": "Your Name",
+    "sameAs": ["https://github.com/you"]
+  }
+}`,
+  anyRun: `// package.json: run it after your build
+"scripts": {
+  "build": "vite build && kutip build dist"
+}
+
+// Next.js (output: 'export')   next build && kutip build out
+// Hugo                          hugo && kutip build public
+// Eleventy                      eleventy && kutip build _site`,
   astroConfig: `// astro.config.mjs
 import { defineConfig } from 'astro/config';
 import kutip from 'kutip/astro';
@@ -24,32 +45,14 @@ export default defineConfig({
   ],
 });`,
   astroLayout: `---
-// src/layouts/Base.astro
+// src/layouts/Base.astro (optional: to set a page's type)
 import Kutip from 'kutip/astro/Kutip.astro';
 const { title, description } = Astro.props;
 ---
 <head>
   <title>{title}</title>
-  <Kutip title={title} description={description} />
+  <Kutip title={title} description={description} type="AboutPage" />
 </head>`,
-  anyRun: `// kutip.mjs: run it after your build
-import { buildDir } from 'kutip/node';
-
-await buildDir('dist', {
-  name: 'Your Name',
-  url: 'https://your-site.com',
-  owner: { type: 'Person', name: 'Your Name' },
-});
-
-// package.json
-"build": "vite build && node kutip.mjs"`,
-  anyJsonLd: `import { pageGraph, jsonLd } from 'kutip';
-
-const site = { name: 'Your Name', url: 'https://your-site.com' };
-const graph = pageGraph(site, { url: '/about', title: 'About' });
-
-// in the page's <head>:
-<script type="application/ld+json">{jsonLd(graph)}</script>`,
 };
 
 type Row = [string, 'pass' | 'warn' | 'fail' | 'info', string];
@@ -73,20 +76,20 @@ const after: Row[] = [
 const steps = [
   { n: 1, title: 'Check your site', line: 'See what answer engines find today.' },
   { n: 2, title: 'Install', line: 'One package. No dependencies.' },
-  { n: 3, title: 'Say who you are', line: 'Your name, a line, your profiles.', any: { title: 'Run it after your build', line: 'It reads your pages and writes the files.' } },
-  { n: 4, title: 'Add the component', line: 'JSON-LD in every page’s head.', any: { title: 'Add JSON-LD to your pages', line: 'One graph a page, joined by @id.' } },
-  { n: 5, title: 'Build', line: 'The files land next to your pages.' },
-  { n: 6, title: 'Check again', line: 'All green. Now AI can cite you.' },
+  { n: 3, title: 'Say who you are', line: 'Your address, your name, your profiles.', astro: { title: 'Add the integration', line: 'Your name, a line, your profiles.' } },
+  { n: 4, title: 'Run it after your build', line: 'One command, whatever builds your site.', astro: { title: 'Set page types (optional)', line: 'JSON-LD goes on every page by itself.' } },
+  { n: 5, title: 'Build', line: 'Four files, and JSON-LD on every page.' },
+  { n: 6, title: 'Check again', line: 'All green. Now AI can read and cite you.' },
 ];
 ---
 
-<section class="wrap howto" aria-labelledby="howto-title" data-howto data-variant="astro">
+<section class="wrap section howto" aria-labelledby="howto-title" data-howto data-variant="any">
   <div class="top">
-    <h2 id="howto-title" class="title">How to use it.</h2>
+    <SectionHead id="howto-title" label="Get started" title="Set it up in a minute." />
     <div class="seg" role="radiogroup" aria-label="Your site is built with">
       <span class="thumb" aria-hidden="true"></span>
-      <button type="button" role="radio" aria-checked="true" data-pick="astro">Astro</button>
-      <button type="button" role="radio" aria-checked="false" data-pick="any">Any static site</button>
+      <button type="button" role="radio" aria-checked="true" data-pick="any">Any static site</button>
+      <button type="button" role="radio" aria-checked="false" data-pick="astro">Astro</button>
     </div>
   </div>
 
@@ -99,12 +102,12 @@ const steps = [
               <span class="n">{s.n}</span>
               <span class="words">
                 <span class="t">
-                  <span class="for-astro">{s.title}</span>
-                  <span class="for-any">{s.any?.title ?? s.title}</span>
+                  <span class="for-any">{s.title}</span>
+                  <span class="for-astro">{s.astro?.title ?? s.title}</span>
                 </span>
                 <span class="l">
-                  <span class="for-astro">{s.line}</span>
-                  <span class="for-any">{s.any?.line ?? s.line}</span>
+                  <span class="for-any">{s.line}</span>
+                  <span class="for-astro">{s.astro?.line ?? s.line}</span>
                 </span>
               </span>
               <span class="bar" aria-hidden="true"><span></span></span>
@@ -126,25 +129,28 @@ const steps = [
       </div>
 
       <div class="panel" data-panel="1">
-        <div class="cmd"><span>$</span> npm install kutip</div>
-        <p class="hint">Works with Node 20 and up. Types included.</p>
+        <div class="cmd"><span>$</span> npm install --save-dev kutip</div>
+        <p class="hint">It runs at build time, so it’s a dev dependency. Node 20 and up.</p>
       </div>
 
-      <div class="panel" data-panel="2">
+      <div class="panel" data-panel="2" data-copyable>
+        <div class="for-any"><Code code={code.anyConfig} lang="jsonc" themes={themes} /></div>
         <div class="for-astro"><Code code={code.astroConfig} lang="js" themes={themes} /></div>
-        <div class="for-any"><Code code={code.anyRun} lang="js" themes={themes} /></div>
       </div>
 
-      <div class="panel" data-panel="3">
+      <div class="panel" data-panel="3" data-copyable>
+        <div class="for-any"><Code code={code.anyRun} lang="jsonc" themes={themes} /></div>
         <div class="for-astro"><Code code={code.astroLayout} lang="astro" themes={themes} /></div>
-        <div class="for-any"><Code code={code.anyJsonLd} lang="js" themes={themes} /></div>
       </div>
 
       <div class="panel" data-panel="4">
         <div class="term">
           <p><span class="dim">$</span> npm run build</p>
           <p class="ok">✓ 12 pages built</p>
-          <p><span class="tag">[kutip]</span> Wrote llms.txt, llms-full.txt, sitemap.xml, robots.txt</p>
+          <p><span class="tag">kutip build dist</span></p>
+          <p>&nbsp; Read 12 pages</p>
+          <p>&nbsp; Wrote llms.txt, llms-full.txt, sitemap.xml, robots.txt</p>
+          <p>&nbsp; Added JSON-LD to 12 pages</p>
           <ul class="tree">
             <li><span>dist/</span></li>
             <li><span>├─ index.html</span><em>JSON-LD</em></li>
@@ -155,7 +161,7 @@ const steps = [
             <li class="new"><span>└─ robots.txt</span><em>new</em></li>
           </ul>
         </div>
-        <p class="hint">Deploy as you always do. Your own robots.txt or sitemap, if you have one, stays as it is.</p>
+        <p class="hint">Deploy as you always do. If you already have a robots.txt, sitemap or JSON-LD, Kutip leaves yours alone.</p>
       </div>
 
       <div class="panel" data-panel="5">
@@ -251,20 +257,12 @@ const steps = [
 </script>
 
 <style>
-  .howto {
-    margin-top: clamp(80px, 10vw, 128px);
-  }
   .top {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 16px 24px;
-  }
-  h2 {
-    font-size: clamp(32px, 4.4vw, 50px);
-    line-height: 1.04;
-    letter-spacing: -0.03em;
+    gap: 20px 24px;
   }
 
   /* the Astro / any site toggle */

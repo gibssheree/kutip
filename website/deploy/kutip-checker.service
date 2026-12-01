@@ -1,0 +1,40 @@
+# The checker behind kutip.dev/api/check. Installed as
+# /etc/systemd/system/kutip-checker.service (see website/README.md).
+[Unit]
+Description=kutip.dev checker (/api/check)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=kutip
+Group=kutip
+WorkingDirectory=/opt/kutip
+Environment=HOST=127.0.0.1
+Environment=PORT=4331
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node server/api.mjs
+Restart=on-failure
+RestartSec=2
+
+# It only needs to read its own files and talk to the public internet.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+MemoryMax=512M
+
+# A second line behind the safe fetch: no private networks, and no cloud
+# metadata service (169.254.169.254). DNS still works: it goes through
+# systemd-resolved on 127.0.0.53, outside this service.
+IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
+
+[Install]
+WantedBy=multi-user.target

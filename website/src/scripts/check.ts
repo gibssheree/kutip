@@ -47,7 +47,7 @@ function renderReport({ report }: Extract<Answer, { report: CheckReport }>): HTM
     h(
       'header',
       { class: 'top' },
-      h('h1', { class: 'title', tabindex: '-1' }, host(report.finalUrl)),
+      h('h2', { class: 'title', tabindex: '-1' }, host(report.finalUrl)),
       h('p', { class: `verdict ${fixes.length === 0 ? 'pass' : failing ? 'fail' : 'warn'}` }, verdict),
       copyButton('Copy link', () => location.href),
     ),
@@ -91,7 +91,7 @@ function renderLoading(target: string): HTMLElement {
   return h(
     'div',
     { class: 'report loading', 'aria-busy': 'true' },
-    h('header', { class: 'top' }, h('h1', { class: 'title' }, target), h('p', { class: 'verdict' }, 'Reading…')),
+    h('header', { class: 'top' }, h('h2', { class: 'title' }, target), h('p', { class: 'verdict' }, 'Reading…')),
     h('ol', { class: 'rows', 'aria-hidden': 'true' }, ...['Page', 'JSON-LD', 'llms.txt', 'llms-full.txt', 'Sitemap', 'robots.txt'].map((name) => h('li', {}, h('i'), h('strong', {}, name), h('span', { class: 'bar' })))),
   );
 }

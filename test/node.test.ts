@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { arrange, buildDir, pathMatches, pathOf } from '../src/node.ts';
+import { arrange, buildDir, pathMatches, pathOf, withJsonLd } from '../src/node.ts';
 
 const html = (title: string, body = '', head = '') =>
   `<!doctype html><html lang="en"><head><title>${title} | Ada</title><meta name="description" content="${title} page.">${head}</head><body><main><h1>${title}</h1>${body}</main></body></html>`;
@@ -23,6 +23,16 @@ describe('paths', () => {
     assert.ok(!pathMatches('/tags/*', '/tags/x/y'));
     assert.ok(pathMatches('/about', '/about/'));
     assert.ok(!pathMatches('/about', '/about-us'));
+  });
+});
+
+describe('withJsonLd', () => {
+  test('goes before </head>, or before <body> when </head> is left out', () => {
+    assert.equal(withJsonLd('<html><head><title>A</title></head><body></body></html>', { a: 1 }), '<html><head><title>A</title><script type="application/ld+json">{"a":1}</script></head><body></body></html>');
+    assert.equal(withJsonLd('<html><title>A</title><body>x</body></html>', { a: 1 }), '<html><title>A</title><script type="application/ld+json">{"a":1}</script><body>x</body></html>');
+  });
+  test('leaves a page that has JSON-LD alone', () => {
+    assert.equal(withJsonLd('<html><head><script type="application/ld+json">{}</script></head></html>', { a: 1 }), undefined);
   });
 });
 
@@ -81,6 +91,11 @@ describe('buildDir', () => {
     });
     assert.deepEqual(result.written, ['llms.txt', 'llms-full.txt', 'sitemap.xml']);
     assert.deepEqual(result.kept, ['robots.txt']);
+    assert.equal(result.jsonLd, 6); // (every page found but the noindex one, the redirect and the 404)
+    const home = await readFile(join(dir, 'index.html'), 'utf8');
+    const graph = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script><\/head>/.exec(home)?.[1] ?? '{}');
+    assert.deepEqual(graph['@graph'].map((n: { '@type': string }) => n['@type']), ['WebSite', 'ProfilePage']);
+    assert.doesNotMatch(await readFile(join(dir, 'hidden/index.html'), 'utf8'), /ld\+json/);
     assert.deepEqual(
       result.pages.map((p) => [p.url, p.title, p.section ?? '', p.noindex ?? false]),
       [
@@ -113,6 +128,9 @@ describe('buildDir', () => {
   });
 
   test('writes robots.txt when there is none, and leaves your own files alone', async () => {
+    // (and doesn't add JSON-LD twice)
+    const again = await buildDir(dir, { name: 'Ada', url: 'https://ada.example', exclude: ['/drafts/**'] });
+    assert.equal(again.jsonLd, 0);
     await rm(join(dir, 'robots.txt'));
     await writeFile(join(dir, 'llms.txt'), 'mine');
     const result = await buildDir(dir, { name: 'Ada', url: 'https://ada.example', llmsFull: false, keep: ['sitemap.xml'] });

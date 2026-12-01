@@ -1,0 +1,43 @@
+---
+// Every section opens the same way: a small label, a serif title, a line.
+interface Props {
+  label: string;
+  title: string;
+  lead?: string;
+  id?: string;
+  center?: boolean;
+}
+const { label, title, lead, id, center = false } = Astro.props;
+---
+
+<header class:list={['sh', { center }]}>
+  <p class="label">{label}</p>
+  <h2 id={id} class="title">{title}</h2>
+  {lead && <p class="lead">{lead}</p>}
+  <slot />
+</header>
+
+<style>
+  .sh {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    max-width: 720px;
+  }
+  .center {
+    justify-items: center;
+    max-width: none;
+    text-align: center;
+  }
+  h2 {
+    font-size: clamp(34px, 4.6vw, 54px);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+  .lead {
+    max-width: 34em;
+    color: var(--ink-2);
+    font-size: clamp(16px, 1.4vw, 18px);
+    line-height: 1.5;
+  }
+</style>

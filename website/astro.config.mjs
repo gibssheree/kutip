@@ -6,6 +6,7 @@
 import node from '@astrojs/node';
 import { defineConfig } from 'astro/config';
 import kutip from 'kutip/astro';
+import { faq } from './src/lib/faq.mjs';
 import { gilbert, links, site } from './src/lib/site.mjs';
 
 export default defineConfig({
@@ -13,6 +14,8 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file' },
   adapter: node({ mode: 'standalone' }),
+  // (every script in its own file, never inlined, so the Content-Security-Policy can say script-src 'self')
+  vite: { build: { assetsInlineLimit: 0 } },
   markdown: {
     shikiConfig: { themes: { light: 'github-light', dark: 'github-dark-dimmed' } },
   },
@@ -23,13 +26,14 @@ export default defineConfig({
       image: '/og.png',
       owner: gilbert,
       facts: [
-        'What it is: an open-source npm package (MIT) and a free website checker',
+        'Kind: an open-source npm package (MIT) and a free website checker',
         'Install: npm install kutip',
         `Check a site: npx kutip check example.com, or ${site.url}/check`,
         'Writes: llms.txt, llms-full.txt, sitemap.xml, robots.txt and schema.org JSON-LD',
-        'Works with: Astro (an integration), any static site (kutip/node) and any JavaScript runtime (the core)',
+        'Works with: any static site (kutip build, after your build), Astro (an integration) and any JavaScript runtime (the core)',
+        'What it is: GEO (generative engine optimization, also AEO or AIO), the technical part: access, discovery, reading and trust',
         'Dependencies: none',
-        'Made by: Gilbert Sambow, in Bali, with Claude',
+        'Made by: Gilbert Sambow, with Claude',
         'The name: Kutip is Indonesian for "to quote" or "to cite"',
       ],
       sections: [
@@ -42,22 +46,7 @@ export default defineConfig({
           ],
         },
       ],
-      questions: [
-        {
-          question: 'What is Kutip?',
-          answer: 'An open-source tool that makes a website easy for AI answer engines (ChatGPT, Claude, Perplexity) and search engines to read and cite. It writes llms.txt, llms-full.txt and sitemap.xml from the built pages, puts schema.org JSON-LD on every page, and checks a live site for what it is missing.',
-        },
-        {
-          question: 'How do I check my site?',
-          answer: `Open ${site.url}/check and type your address, or run npx kutip check your-site.com in a terminal. It looks at the page basics, JSON-LD, llms.txt, the sitemap and robots.txt, and lists what to fix.`,
-        },
-        {
-          question: 'Does Kutip work without Astro?',
-          answer: 'Yes. buildDir() from kutip/node works on the build folder of any static site (Next.js static export, Eleventy, Hugo, Vite), and the core functions (llmsTxt, sitemapXml, pageGraph) run in any JavaScript runtime.',
-        },
-        { question: 'Is Kutip free?', answer: 'Yes. It is open source under the MIT licence, and the checker on kutip.dev is free.' },
-        { question: 'What does the name mean?', answer: 'Kutip is Indonesian for "to quote" or "to cite". It was made in Bali.' },
-      ],
+      questions: faq.map(({ question, answer }) => ({ question, answer })),
       groups: { '/docs': 'Docs' },
       optional: ['/privacy'],
     }),

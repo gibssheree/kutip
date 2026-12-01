@@ -1,0 +1,98 @@
+---
+// A painting printed on the paper: one of the pictures made in Figma
+// (src/assets/art, from scripts/art.mjs), laid on with multiply so the
+// paper's grain runs through the paint. It develops from the middle out as
+// you reach it, and leans a little toward the pointer. Decorative: the words
+// around it say what it shows.
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  /** How wide it shows, for the browser to pick a size (an <img sizes>). */
+  sizes: string;
+  class?: string;
+}
+const { src, sizes, class: className } = Astro.props;
+const widths = [...new Set([400, 640, 960, 1280].filter((w) => w < src.width).concat(src.width))];
+---
+
+<div class:list={['painting', className]} data-painting aria-hidden="true">
+  <Image src={src} alt="" widths={widths} sizes={sizes} loading="lazy" decoding="async" draggable="false" />
+</div>
+
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // (each one develops when it's on the screen and its picture is ready, so it never develops empty)
+  const seen = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const box = entry.target as HTMLElement;
+        seen.unobserve(box);
+        const img = box.querySelector('img');
+        const ready = img ? img.decode().catch(() => {}) : Promise.resolve();
+        ready.then(() => (box.dataset.shown = ''));
+      }
+    },
+    { rootMargin: '0px 0px -12% 0px' },
+  );
+
+  document.querySelectorAll<HTMLElement>('[data-painting]').forEach((box) => {
+    seen.observe(box);
+    // (it leans toward the pointer, a few pixels at most)
+    box.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || still.matches) return;
+      const r = box.getBoundingClientRect();
+      box.style.setProperty('--x', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+      box.style.setProperty('--y', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    });
+    box.addEventListener('pointerleave', () => {
+      box.style.removeProperty('--x');
+      box.style.removeProperty('--y');
+    });
+  });
+</script>
+
+<style>
+  @property --develop {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  .painting {
+    --x: 0;
+    --y: 0;
+    position: relative;
+    mix-blend-mode: multiply;
+    translate: calc(var(--x) * 10px) calc(var(--y) * 8px);
+    transition: translate 0.9s var(--ease);
+  }
+  .painting img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  /* it develops: a soft circle of paint spreading from the middle, in focus as it goes */
+  @media (prefers-reduced-motion: no-preference) {
+    .painting {
+      --develop: 0%;
+      opacity: 0;
+      filter: blur(6px) saturate(0.4);
+      mask-image: radial-gradient(circle at 50% 55%, #000 calc(var(--develop) - 25%), transparent var(--develop));
+      transition:
+        translate 0.9s var(--ease),
+        opacity 0.8s var(--ease),
+        filter 1.4s var(--ease),
+        --develop 1.6s var(--ease);
+    }
+    .painting[data-shown] {
+      --develop: 160%;
+      opacity: 1;
+      filter: none;
+    }
+  }
+</style>

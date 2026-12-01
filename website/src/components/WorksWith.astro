@@ -1,0 +1,65 @@
+---
+// What it works with: any static build, through one command after it
+// (kutip build); Astro also through its integration. The marks in ink, quiet until hovered.
+import { logos } from '../lib/logos';
+import SectionHead from './SectionHead.astro';
+---
+
+<section class="wrap section works" aria-labelledby="works-title">
+  <SectionHead id="works-title" label="Works with" title="Any static site." lead="One command after any build. Astro also gets an integration." />
+  <ul class="logos">
+    {
+      logos.map((l) => (
+        <li title={l.name}>
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+            <path d={l.path} fill="currentColor" />
+          </svg>
+          <span>{l.name}</span>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .logos {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 10px;
+    margin: clamp(28px, 4vw, 44px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 20px 8px 16px;
+    border-radius: 14px;
+    color: var(--ink-2);
+    transition:
+      background-color 0.3s var(--ease),
+      color 0.3s var(--ease),
+      transform 0.3s var(--ease);
+  }
+  li:hover {
+    background: var(--card);
+    color: var(--ink);
+    transform: translateY(-2px);
+  }
+  li span {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  @media (max-width: 900px) {
+    .logos {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px) {
+    .logos {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

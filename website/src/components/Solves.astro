@@ -1,0 +1,33 @@
+---
+// What it solves, in a picture and a few words: people ask AI, AI quotes what
+// it can read. A sibyl answering from an open book (made in Figma).
+import sibyl from '../assets/art/sibyl.webp';
+import Painting from './Painting.astro';
+import SectionHead from './SectionHead.astro';
+---
+
+<section class="wrap section solves" aria-labelledby="solves-title">
+  <div class="cols">
+    <SectionHead
+      id="solves-title"
+      label="What it solves"
+      title="People ask AI now. AI quotes the sites it can read."
+      lead="Being one of them is called GEO, also AEO or AIO. Kutip does the technical part."
+    />
+    <Painting src={sibyl} sizes="(max-width: 860px) 92vw, 720px" />
+  </div>
+</section>
+
+<style>
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(24px, 5vw, 64px);
+    align-items: center;
+  }
+  @media (max-width: 860px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

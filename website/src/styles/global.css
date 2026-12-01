@@ -6,7 +6,7 @@
   --card: #f6f3ec;
   --ink: #1f1e1d;
   --ink-2: #57534b;
-  --muted: #8a857a;
+  --muted: #6b665c; /* (4.6:1 on the paper: readable at small sizes) */
   --hairline: rgb(31 30 29 / 0.12);
   --violet: #8b85ff;
   --violet-ink: #5f55e0;
@@ -23,6 +23,7 @@
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
   --wrap: 1080px;
   --gutter: clamp(16px, 5vw, 40px);
+  --section: clamp(96px, 12vw, 152px);
   /* (one look, paper, whatever the device's scheme) */
   color-scheme: light;
 }
@@ -106,6 +107,10 @@ pre {
   max-width: calc(var(--wrap) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
+}
+
+.section {
+  margin-top: var(--section);
 }
 
 .title {
@@ -192,6 +197,45 @@ pre.astro-code {
   tab-size: 2;
 }
 
+
+/* code blocks with a copy button */
+.codebox {
+  position: relative;
+}
+
+.codebox .copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--hairline);
+  color: var(--ink-2);
+  font: 500 12px/1 var(--font-ui);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.codebox:hover .copy,
+.codebox .copy:focus-visible {
+  opacity: 1;
+}
+
+.codebox .copy:hover {
+  color: var(--ink);
+}
+
+@media (hover: none) {
+  .codebox .copy {
+    opacity: 1;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

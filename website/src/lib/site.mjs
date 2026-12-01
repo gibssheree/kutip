@@ -4,7 +4,7 @@ import pkg from 'kutip/package.json' with { type: 'json' };
 export const site = {
   name: 'Kutip',
   url: process.env.SITE_URL ?? 'https://kutip.dev',
-  description: 'Kutip makes your website easy for ChatGPT, Claude, Perplexity and search to read and cite. It writes your llms.txt, sitemap and structured data, and checks what is missing. Free and open source.',
+  description: 'Open-source GEO for any website. Kutip makes your site easy for ChatGPT, Claude, Perplexity and search to read and cite: it writes llms.txt, a sitemap and JSON-LD on every build, and checks what is missing.',
   version: pkg.version,
 };
 

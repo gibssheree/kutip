@@ -1,7 +1,7 @@
 {
   "name": "kutip",
   "version": "0.1.0",
-  "description": "Make your website easy for AI answer engines (ChatGPT, Claude, Perplexity) and search to read and cite. Generates llms.txt, llms-full.txt, sitemap.xml and schema.org JSON-LD, with an Astro integration and a check command.",
+  "description": "Open-source GEO for any website: after your build, writes llms.txt, llms-full.txt, sitemap.xml and robots.txt and adds schema.org JSON-LD to every page, so ChatGPT, Claude, Perplexity and search can read and cite it. Includes an Astro integration and a check command.",
   "license": "MIT",
   "author": {
     "name": "gilbertsambow",
@@ -75,7 +75,10 @@
     "perplexity",
     "astro",
     "astro-integration",
-    "withastro"
+    "withastro",
+    "generative-engine-optimization",
+    "answer-engine-optimization",
+    "ai-seo"
   ],
   "engines": {
     "node": ">=20"

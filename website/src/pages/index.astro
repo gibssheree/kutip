@@ -1,23 +1,29 @@
 ---
-import { Code } from 'astro:components';
+import access from '../assets/art/access.webp';
+import discovery from '../assets/art/discovery.webp';
+import reading from '../assets/art/reading.webp';
+import trust from '../assets/art/trust.webp';
 import athens from '../assets/athens.webp';
 import CheckForm from '../components/CheckForm.astro';
+import Painting from '../components/Painting.astro';
+import Closing from '../components/Closing.astro';
+import Faq from '../components/Faq.astro';
 import HowTo from '../components/HowTo.astro';
 import Scene from '../components/Scene.astro';
+import SectionHead from '../components/SectionHead.astro';
+import Solves from '../components/Solves.astro';
+import WorksWith from '../components/WorksWith.astro';
 import Base from '../layouts/Base.astro';
-import { samples } from '../lib/sample';
+import { faq } from '../lib/faq.mjs';
 import { gilbert, links, site } from '../lib/site.mjs';
 
-const themes = { light: 'github-light', dark: 'github-dark-dimmed' } as const;
-// (each file twice over, so its feed can loop without a seam)
-const feed = (text: string) => ({ loop: `${text}\n${text}\n`, lines: text.split('\n').length });
-const files = [
-  { name: 'llms.txt', lang: 'markdown', ...feed(samples.llms) },
-  { name: 'JSON-LD', lang: 'json', ...feed(samples.jsonLd) },
-  { name: 'sitemap.xml', lang: 'xml', ...feed(samples.sitemap) },
-  { name: 'robots.txt', lang: 'txt', ...feed(samples.robots) },
+// the four layers, in the order a crawler meets them, each with its picture (made in Figma)
+const layers = [
+  { n: 1, layer: 'Access', file: 'robots.txt', line: 'Lets the AI crawlers in.', art: access },
+  { n: 2, layer: 'Discovery', file: 'sitemap.xml', line: 'Every page, so none is missed.', art: discovery },
+  { n: 3, layer: 'Reading', file: 'llms.txt', line: 'Your site in plain words.', art: reading },
+  { n: 4, layer: 'Trust', file: 'JSON-LD', line: 'Says who is behind it.', art: trust },
 ];
-
 
 const software = {
   '@type': 'SoftwareApplication',
@@ -33,14 +39,22 @@ const software = {
   author: { '@id': gilbert.id },
   sameAs: [links.npm, links.github],
 };
+const questions = {
+  '@type': 'FAQPage',
+  '@id': `${site.url}/#faq`,
+  url: `${site.url}/`,
+  isPartOf: { '@id': `${site.url}/#website` },
+  mainEntity: faq.filter((q) => q.home).map((q) => ({ '@type': 'Question', name: q.question, acceptedAnswer: { '@type': 'Answer', text: q.answer } })),
+};
 ---
 
-<Base title="Kutip" description={site.description} nodes={[software]}>
+<Base title="Kutip" description={site.description} nodes={[software, questions]}>
   <section class="head">
     <div class="banner" aria-hidden="true">
       <div class="art" data-dither data-src={athens.src}><canvas></canvas></div>
     </div>
     <div class="wrap pitch">
+      <p class="badge">Open-source GEO for any website</p>
       <h1 class="title">Be the source AI quotes.</h1>
       <p class="sub">Make your site easy for ChatGPT, Claude and Perplexity to read and cite.</p>
       <CheckForm id="home-url" />
@@ -48,33 +62,49 @@ const software = {
         <code>npm i kutip</code>
         <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" fill="none" stroke="currentColor" stroke-width="1.8"></path></svg>
       </button>
+      <ul class="trust">
+        <li>Free</li>
+        <li>Open source, MIT</li>
+        <li>No dependencies</li>
+        <li>Any static site</li>
+      </ul>
     </div>
   </section>
 
+  <Solves />
+
+  <section class="wrap section" aria-labelledby="how-title">
+    <SectionHead id="how-title" label="How it works" title="From your pages to the answer." lead="Scroll to watch." />
+  </section>
   <Scene />
 
-  <section class="wrap files" aria-labelledby="files-title">
-    <h2 id="files-title" class="title">Written for you, on every build.</h2>
-    <div class="grid">
+  <section class="wrap section files" aria-labelledby="files-title">
+    <SectionHead id="files-title" label="The technique" title="Four layers, in the order a crawler meets them." />
+    <ol class="layers">
       {
-        files.map((f) => (
-          <article class="file" data-spot style={`--dur: ${Math.max(14, f.lines * 1.5)}s`}>
-            <h3>
-              <i aria-hidden="true" />
-              {f.name}
-            </h3>
-            <div class="peek">
-              <div class="feed">
-                <Code code={f.loop} lang={f.lang as never} themes={themes} />
-              </div>
+        layers.map((l) => (
+          <li class="layer">
+            <div class="plate">
+              <Painting src={l.art} sizes="(max-width: 900px) 46vw, 290px" />
             </div>
-          </article>
+            <div class="words">
+              <p class="tag">
+                <span>{l.n}</span>
+                {l.layer}
+              </p>
+              <h3>{l.file}</h3>
+              <p class="line">{l.line}</p>
+            </div>
+          </li>
         ))
       }
-    </div>
+    </ol>
   </section>
 
   <HowTo />
+  <WorksWith />
+  <Faq />
+  <Closing />
 </Base>
 
 <script>
@@ -151,15 +181,6 @@ const software = {
     });
   }
 
-  // A soft light follows the pointer across the file cards.
-  for (const card of document.querySelectorAll<HTMLElement>('[data-spot]')) {
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--x', `${e.clientX - r.left}px`);
-      card.style.setProperty('--y', `${e.clientY - r.top}px`);
-    });
-  }
-
 </script>
 
 <style>
@@ -197,6 +218,16 @@ const software = {
     margin-top: clamp(-96px, -7vw, -40px);
     text-align: center;
   }
+  .badge {
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--hairline);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
   h1 {
     font-size: clamp(46px, 7.2vw, 92px);
     line-height: 0.98;
@@ -229,125 +260,95 @@ const software = {
   .npm[data-done] {
     color: var(--violet-ink);
   }
+  .trust {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .trust li + li::before {
+    content: '·';
+    margin: 0 10px;
+  }
 
-  /* ── what it writes: four feeds that keep moving ─────────────── */
-  .files {
-    margin-top: clamp(80px, 10vw, 128px);
-  }
-  .files h2 {
-    font-size: clamp(32px, 4.4vw, 50px);
-    line-height: 1.04;
-    letter-spacing: -0.03em;
-  }
-  .grid {
+  /* ── the technique: four layers, each a picture ─────────────── */
+  .layers {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: clamp(24px, 3vw, 36px);
+    gap: clamp(14px, 2vw, 22px);
+    margin: clamp(32px, 4vw, 48px) 0 0;
+    padding: 0;
+    list-style: none;
   }
-  .file {
-    position: relative;
+  .layer {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  .plate {
     overflow: hidden;
-    border-radius: 14px;
-    background: var(--card);
+    border-radius: 16px;
+    /* a sheet of the lighter paper, its own grain on it, for the print */
+    background: var(--card) var(--grain) 0 0 / 480px 480px;
+    background-blend-mode: multiply;
     box-shadow: 0 0 0 1px var(--hairline);
     transition:
-      transform 0.35s var(--ease),
-      box-shadow 0.35s var(--ease);
+      transform 0.4s var(--ease),
+      box-shadow 0.4s var(--ease);
   }
-  .file::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: radial-gradient(260px circle at var(--x, 50%) var(--y, 0%), rgb(139 133 255 / 0.12), transparent 70%);
-    opacity: 0;
-    transition: opacity 0.35s var(--ease);
-    pointer-events: none;
+  .plate :global(.painting) {
+    scale: 1.04;
   }
-  .file:hover {
-    transform: translateY(-2px);
+  .layer:hover .plate {
+    transform: translateY(-3px);
     box-shadow:
       0 0 0 1px var(--hairline),
-      0 14px 36px rgb(31 30 29 / 0.1);
+      0 18px 44px rgb(31 30 29 / 0.1);
   }
-  .file:hover::before {
-    opacity: 1;
+  .words {
+    display: grid;
+    gap: 4px;
+    padding: 0 4px;
   }
-  .file h3 {
+  .tag {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 14px 16px 2px;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
+    color: var(--muted);
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
-  .file h3 i {
-    width: 6px;
-    height: 6px;
+  .tag span {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background: var(--violet);
-    animation: breathe 2.6s ease-in-out infinite;
-  }
-  @keyframes breathe {
-    50% {
-      opacity: 0.35;
-      transform: scale(0.7);
-    }
-  }
-  .peek {
-    position: relative;
-    height: 260px;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent), linear-gradient(90deg, #000 82%, transparent);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent), linear-gradient(90deg, #000 82%, transparent);
-    mask-composite: intersect;
-  }
-  .feed {
-    animation: feed var(--dur, 30s) linear infinite;
-  }
-  .file:hover .feed {
-    animation-play-state: paused;
-  }
-  @keyframes feed {
-    to {
-      transform: translateY(-50%);
-    }
-  }
-  .peek :global(pre.astro-code) {
-    padding: 8px 16px 0;
-    overflow: hidden;
-    border-radius: 0;
-    background-color: transparent !important;
+    color: var(--on-violet);
     font-size: 11px;
-    line-height: 1.7;
-    white-space: pre;
+    letter-spacing: 0;
+  }
+  .layer h3 {
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .line {
+    color: var(--ink-2);
+    font-size: 15px;
   }
   @media (max-width: 900px) {
-    .grid {
+    .layers {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  /* (on a phone, a row to swipe through) */
-  @media (max-width: 560px) {
-    .grid {
-      display: flex;
-      margin-inline: calc(-1 * var(--gutter));
-      padding: 2px var(--gutter) 8px;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-padding-inline: var(--gutter);
-      scrollbar-width: none;
-    }
-    .grid::-webkit-scrollbar {
-      display: none;
-    }
-    .file {
-      flex: 0 0 80%;
-      scroll-snap-align: start;
-    }
-  }
-
 </style>

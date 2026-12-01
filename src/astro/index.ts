@@ -39,7 +39,7 @@ export default function kutip(options: KutipOptions): AstroIntegration {
         const format = config.build.format;
         const slash = config.trailingSlash as ComponentConfig['trailingSlash'];
         trailingSlash = slash === 'always' || slash === 'never' ? slash : 'ignore';
-        const { pages, sections, questions, about, facts, exclude, optional, groups, llms, llmsFull, sitemap, robots, lastmod, ...site } = options;
+        const { pages, sections, questions, about, facts, exclude, optional, groups, llms, llmsFull, sitemap, robots, lastmod, jsonLd, ...site } = options;
         const component: ComponentConfig = {
           site: { ...site, url: url ?? '' },
           pages: pages ?? [],
@@ -73,6 +73,7 @@ export default function kutip(options: KutipOptions): AstroIntegration {
         const listed = result.pages.filter((p) => !p.noindex).length;
         if (result.written.length) logger.info(`Wrote ${result.written.join(', ')} (${listed} ${listed === 1 ? 'page' : 'pages'}).`);
         if (result.kept.length) logger.info(`Kept your own ${result.kept.join(', ')}.`);
+        if (result.jsonLd) logger.info(`Added JSON-LD to ${result.jsonLd} ${result.jsonLd === 1 ? 'page' : 'pages'} that had none.`);
       },
     },
   };

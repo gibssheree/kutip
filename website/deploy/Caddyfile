@@ -1,0 +1,46 @@
+# kutip.dev: the static site from /var/www/kutip, and the checker (server/api.mjs,
+# the kutip-checker service) behind /api/. Caddy gets and renews the HTTPS
+# certificates itself. There's no access log on purpose: the privacy page says
+# no list of checked sites is kept.
+
+kutip.dev {
+	root * /var/www/kutip
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:4331
+	}
+
+	handle {
+		# clean URLs: /docs serves docs.html
+		try_files {path} {path}.html {path}/index.html
+		file_server
+	}
+
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# Astro puts a content hash in every file name under /_astro, so these never change.
+	@hashed path /_astro/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# Pages and the files Kutip writes are checked on every visit, so a deploy shows up at once.
+	@pages not path /_astro/* /api/*
+	header @pages Cache-Control "public, max-age=0, must-revalidate"
+}
+
+www.kutip.dev {
+	redir https://kutip.dev{uri} permanent
+}

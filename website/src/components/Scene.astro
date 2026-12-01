@@ -8,6 +8,7 @@ import { samples } from '../lib/sample';
 const llms = samples.llms.split('\n').slice(0, 11).join('\n');
 const answer = 'Mara Okafor, a product designer in Lisbon. Her Linha chair stacks ten to a metre.';
 const steps = ['A site', 'Kutip writes', 'AI cites it'];
+const captions = ['Your pages, as they are.', 'Kutip writes llms.txt and JSON-LD from them, on every build.', 'Answer engines read them, and cite you.'];
 
 // the JSON-LD graph: nodes and the @id links between them
 const nodes = [
@@ -34,6 +35,9 @@ const edges = [
         {steps.map((s, i) => <li data-step={i}>{s}</li>)}
         <span class="track"><span class="fill"></span></span>
       </ol>
+      <p class="captions" aria-hidden="true">
+        {captions.map((c, i) => <span data-caption={i}>{c}</span>)}
+      </p>
 
       <div class="item browser" data-item="0">
         <div class="bar"><i></i><i></i><i></i><span class="url">mara.example</span></div>
@@ -88,6 +92,7 @@ const edges = [
     const stage = scene.querySelector<HTMLElement>('.stage')!;
     const items = [...scene.querySelectorAll<HTMLElement>('[data-item]')];
     const steps = [...scene.querySelectorAll<HTMLElement>('[data-step]')];
+    const captions = [...scene.querySelectorAll<HTMLElement>('[data-caption]')];
     const fill = scene.querySelector<HTMLElement>('.fill')!;
     const llms = scene.querySelector<HTMLElement>('[data-llms]')!;
     const reply = scene.querySelector<HTMLElement>('[data-reply]')!;
@@ -144,6 +149,7 @@ const edges = [
 
       const step = p < 0.3 ? 0 : p < 0.62 ? 1 : 2;
       steps.forEach((s, i) => s.toggleAttribute('data-on', i === step));
+      captions.forEach((c, i) => c.toggleAttribute('data-on', i === step));
       fill.style.transform = `scaleX(${p})`;
     };
 
@@ -169,7 +175,7 @@ const edges = [
 <style>
   /* ── without the script: the three, side by side ─────────────── */
   .scene {
-    margin-top: clamp(80px, 12vw, 140px);
+    margin-top: clamp(28px, 4vw, 44px);
   }
   .stage {
     position: relative;
@@ -179,7 +185,7 @@ const edges = [
     justify-content: center;
     gap: 20px;
     width: calc(100% - 2 * var(--gutter));
-    max-width: 1240px;
+    max-width: var(--wrap);
     margin-inline: auto;
     padding: 72px 24px 40px;
     border-radius: 28px;
@@ -277,8 +283,33 @@ const edges = [
     transform: scaleX(0);
     transform-origin: left;
   }
-  .scene:not(:global(.live)) .steps {
+  .scene:not(:global(.live)) .steps,
+  .scene:not(:global(.live)) .captions {
     display: none;
+  }
+  .captions {
+    position: absolute;
+    top: 72px;
+    right: 24px;
+    left: 24px;
+    z-index: 2;
+    display: grid;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 15px;
+    text-align: center;
+  }
+  .captions span {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity 0.4s var(--ease),
+      transform 0.4s var(--ease);
+  }
+  .captions span[data-on] {
+    opacity: 1;
+    transform: none;
   }
 
   /* ── 1. the site ─────────────────────────────────────────────── */
