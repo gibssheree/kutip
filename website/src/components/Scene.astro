@@ -183,21 +183,40 @@ const edges = [
     margin-inline: auto;
     padding: 72px 24px 40px;
     border-radius: 28px;
+    /* a sheet of paper: warm, a touch darker toward its edges */
     background:
-      radial-gradient(60% 70% at 18% 100%, rgb(255 154 139 / 0.16), transparent 70%),
-      radial-gradient(55% 65% at 85% 0%, rgb(143 184 255 / 0.18), transparent 70%),
-      radial-gradient(40% 50% at 60% 90%, rgb(199 156 242 / 0.14), transparent 70%),
-      var(--raised);
+      radial-gradient(120% 95% at 50% 42%, transparent 55%, rgb(60 45 25 / 0.07)),
+      var(--sheet);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 1px 2px rgb(31 30 29 / 0.04),
+      0 20px 60px rgb(31 30 29 / 0.06);
     overflow: hidden;
+    /* the paper is always paper: in the dark too, so everything on it keeps the light colours */
+    --sheet: #f4f1e8;
+    --page: #faf9f5;
+    --raised: #f3f2ec;
+    --card: #ffffff;
+    --ink: #1f1e1d;
+    --ink-2: #5d5a53;
+    --muted: #8f8b82;
+    --hairline: rgb(31 30 29 / 0.11);
+    --violet-ink: #5f55e0;
+    color: var(--ink);
+    color-scheme: light;
   }
-  /* a little film grain over the light */
-  .stage::after {
+  .item {
+    position: relative;
+    z-index: 1;
+  }
+  /* its grain and fibres, under the cards */
+  .stage::before {
     content: '';
     position: absolute;
     inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
-    opacity: 0.08;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='r' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23fff' surfaceScale='1.7' diffuseConstant='1.05'%3E%3CfeDistantLight azimuth='50' elevation='60'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Cfilter id='s' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='1' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  14 0 0 0 -10.7'/%3E%3C/filter%3E%3Cfilter id='f' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.007 .1' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32  0 0 0 0 .28  0 0 0 0 .22  10 0 0 0 -7.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23r)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23s)' opacity='.45'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.22'/%3E%3C/svg%3E") 0 0 / 360px 360px;
     mix-blend-mode: multiply;
+    opacity: 0.4;
     pointer-events: none;
   }
 
@@ -526,10 +545,18 @@ const edges = [
     }
   }
 
+  /* in the dark: a cream page under a lamp, a touch dimmer, its edges falling into shadow */
   @media (prefers-color-scheme: dark) {
-    .stage::after {
-      mix-blend-mode: screen;
-      opacity: 0.05;
+    .stage {
+      --sheet: #eeeadf;
+      --card: #fbfaf6;
+      background:
+        radial-gradient(115% 90% at 50% 40%, transparent 45%, rgb(45 32 15 / 0.2)),
+        var(--sheet);
+      box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.4),
+        0 2px 6px rgb(0 0 0 / 0.3),
+        0 40px 100px rgb(0 0 0 / 0.5);
     }
   }
 </style>
