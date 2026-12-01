@@ -1,0 +1,623 @@
+---
+// How to use it, step by step: the steps on the left, a picture of each on
+// the right (a report, the code, the build, the report again). A toggle swaps
+// the middle two steps between Astro and any other static site. It plays
+// through on its own while in view, until someone picks a step. On a phone,
+// the picture comes first, the steps under it.
+import { Code } from 'astro:components';
+
+const themes = { light: 'github-light', dark: 'github-dark-dimmed' } as const;
+
+const code = {
+  astroConfig: `// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import kutip from 'kutip/astro';
+
+export default defineConfig({
+  site: 'https://your-site.com',
+  integrations: [
+    kutip({
+      name: 'Your Name',
+      description: 'One line on who you are.',
+      owner: { type: 'Person', name: 'Your Name', sameAs: ['https://github.com/you'] },
+    }),
+  ],
+});`,
+  astroLayout: `---
+// src/layouts/Base.astro
+import Kutip from 'kutip/astro/Kutip.astro';
+const { title, description } = Astro.props;
+---
+<head>
+  <title>{title}</title>
+  <Kutip title={title} description={description} />
+</head>`,
+  anyRun: `// kutip.mjs: run it after your build
+import { buildDir } from 'kutip/node';
+
+await buildDir('dist', {
+  name: 'Your Name',
+  url: 'https://your-site.com',
+  owner: { type: 'Person', name: 'Your Name' },
+});
+
+// package.json
+"build": "vite build && node kutip.mjs"`,
+  anyJsonLd: `import { pageGraph, jsonLd } from 'kutip';
+
+const site = { name: 'Your Name', url: 'https://your-site.com' };
+const graph = pageGraph(site, { url: '/about', title: 'About' });
+
+// in the page's <head>:
+<script type="application/ld+json">{jsonLd(graph)}</script>`,
+};
+
+type Row = [string, 'pass' | 'warn' | 'fail' | 'info', string];
+const before: Row[] = [
+  ['Page', 'warn', 'no description'],
+  ['JSON-LD', 'fail', 'none found'],
+  ['llms.txt', 'fail', 'not found'],
+  ['llms-full.txt', 'info', 'not found'],
+  ['Sitemap', 'warn', 'not in robots.txt'],
+  ['robots.txt', 'pass', 'lets AI crawlers in'],
+];
+const after: Row[] = [
+  ['Page', 'pass', 'title, description, canonical'],
+  ['JSON-LD', 'pass', 'WebSite, Person, WebPage'],
+  ['llms.txt', 'pass', '2.1 KB, 14 links'],
+  ['llms-full.txt', 'pass', '18 KB'],
+  ['Sitemap', 'pass', '12 pages, 9 images'],
+  ['robots.txt', 'pass', 'lets AI crawlers in'],
+];
+
+const steps = [
+  { n: 1, title: 'Check your site', line: 'See what answer engines find today.' },
+  { n: 2, title: 'Install', line: 'One package. No dependencies.' },
+  { n: 3, title: 'Say who you are', line: 'Your name, a line, your profiles.', any: { title: 'Run it after your build', line: 'It reads your pages and writes the files.' } },
+  { n: 4, title: 'Add the component', line: 'JSON-LD in every page’s head.', any: { title: 'Add JSON-LD to your pages', line: 'One graph a page, joined by @id.' } },
+  { n: 5, title: 'Build', line: 'The files land next to your pages.' },
+  { n: 6, title: 'Check again', line: 'All green. Now AI can cite you.' },
+];
+---
+
+<section class="wrap howto" aria-labelledby="howto-title" data-howto data-variant="astro">
+  <div class="top">
+    <h2 id="howto-title" class="title">How to use it.</h2>
+    <div class="seg" role="radiogroup" aria-label="Your site is built with">
+      <span class="thumb" aria-hidden="true"></span>
+      <button type="button" role="radio" aria-checked="true" data-pick="astro">Astro</button>
+      <button type="button" role="radio" aria-checked="false" data-pick="any">Any static site</button>
+    </div>
+  </div>
+
+  <div class="body">
+    <ol class="steps">
+      {
+        steps.map((s, i) => (
+          <li>
+            <button type="button" class="step" data-step={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="n">{s.n}</span>
+              <span class="words">
+                <span class="t">
+                  <span class="for-astro">{s.title}</span>
+                  <span class="for-any">{s.any?.title ?? s.title}</span>
+                </span>
+                <span class="l">
+                  <span class="for-astro">{s.line}</span>
+                  <span class="for-any">{s.any?.line ?? s.line}</span>
+                </span>
+              </span>
+              <span class="bar" aria-hidden="true"><span></span></span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="stage">
+      <span class="glow" aria-hidden="true"></span>
+
+      <div class="panel" data-panel="0">
+        <div class="report">
+          <p class="rh"><b>your-site.com</b><span class="v fail">4 to fix</span></p>
+          <ul>{before.map(([k, s, v]) => <li class={s}><i></i><b>{k}</b><span>{v}</span></li>)}</ul>
+        </div>
+        <p class="hint">Type your address at the top of the page, or run <code>npx kutip check your-site.com</code>.</p>
+      </div>
+
+      <div class="panel" data-panel="1">
+        <div class="cmd"><span>$</span> npm install kutip</div>
+        <p class="hint">Works with Node 20 and up. Types included.</p>
+      </div>
+
+      <div class="panel" data-panel="2">
+        <div class="for-astro"><Code code={code.astroConfig} lang="js" themes={themes} /></div>
+        <div class="for-any"><Code code={code.anyRun} lang="js" themes={themes} /></div>
+      </div>
+
+      <div class="panel" data-panel="3">
+        <div class="for-astro"><Code code={code.astroLayout} lang="astro" themes={themes} /></div>
+        <div class="for-any"><Code code={code.anyJsonLd} lang="js" themes={themes} /></div>
+      </div>
+
+      <div class="panel" data-panel="4">
+        <div class="term">
+          <p><span class="dim">$</span> npm run build</p>
+          <p class="ok">✓ 12 pages built</p>
+          <p><span class="tag">[kutip]</span> Wrote llms.txt, llms-full.txt, sitemap.xml, robots.txt</p>
+          <ul class="tree">
+            <li><span>dist/</span></li>
+            <li><span>├─ index.html</span><em>JSON-LD</em></li>
+            <li><span>├─ about/index.html</span><em>JSON-LD</em></li>
+            <li class="new"><span>├─ llms.txt</span><em>new</em></li>
+            <li class="new"><span>├─ llms-full.txt</span><em>new</em></li>
+            <li class="new"><span>├─ sitemap.xml</span><em>new</em></li>
+            <li class="new"><span>└─ robots.txt</span><em>new</em></li>
+          </ul>
+        </div>
+        <p class="hint">Deploy as you always do. Your own robots.txt or sitemap, if you have one, stays as it is.</p>
+      </div>
+
+      <div class="panel" data-panel="5">
+        <div class="report">
+          <p class="rh"><b>your-site.com</b><span class="v pass">All good</span></p>
+          <ul>{after.map(([k, s, v]) => <li class={s}><i></i><b>{k}</b><span>{v}</span></li>)}</ul>
+        </div>
+        <p class="hint"><a href="/check">Check a site</a> · <a href="/docs">Read the docs</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-howto]');
+  if (root) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const thumb = root.querySelector<HTMLElement>('.seg .thumb');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const STEP_MS = 5200;
+    let current = 0;
+    let auto = !reduced;
+    let visible = false;
+    let started = 0;
+    let raf = 0;
+
+    const show = (index: number) => {
+      current = index;
+      buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+      panels.forEach((p, i) => {
+        p.toggleAttribute('data-on', i === index);
+        if (i === index) {
+          // (the code writes itself in, line by line)
+          p.querySelectorAll<HTMLElement>('.line, .term p, .tree li, .report li').forEach((line, n) => line.style.setProperty('--i', String(n)));
+          p.classList.remove('writing');
+          void p.offsetWidth;
+          p.classList.add('writing');
+        }
+      });
+      started = performance.now();
+    };
+
+    // playing on its own: each step fills its bar, then the next
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const bar = buttons[current]?.querySelector<HTMLElement>('.bar span');
+      if (!auto || !visible) {
+        if (bar) bar.style.transform = auto ? 'scaleX(0)' : 'scaleX(1)';
+        started = now;
+        return;
+      }
+      const t = Math.min(1, (now - started) / STEP_MS);
+      if (bar) bar.style.transform = `scaleX(${t})`;
+      if (t >= 1) {
+        if (bar) bar.style.transform = 'scaleX(0)';
+        show((current + 1) % buttons.length);
+      }
+    };
+
+    buttons.forEach((b, i) =>
+      b.addEventListener('click', () => {
+        auto = false;
+        buttons.forEach((x) => x.querySelector<HTMLElement>('.bar span')?.style.setProperty('transform', 'scaleX(0)'));
+        show(i);
+      }),
+    );
+
+    const place = () => {
+      const on = picks.find((p) => p.getAttribute('aria-checked') === 'true');
+      if (thumb && on) {
+        thumb.style.width = `${on.offsetWidth}px`;
+        thumb.style.transform = `translateX(${on.offsetLeft}px)`;
+      }
+    };
+    picks.forEach((pick) =>
+      pick.addEventListener('click', () => {
+        picks.forEach((p) => p.setAttribute('aria-checked', String(p === pick)));
+        root.dataset.variant = pick.dataset.pick;
+        place();
+        show(current);
+      }),
+    );
+    place();
+    requestAnimationFrame(() => root.classList.add('ready'));
+    addEventListener('resize', place);
+
+    new IntersectionObserver((entries) => (visible = entries.some((e) => e.isIntersecting)), { threshold: 0.35 }).observe(root);
+    show(0);
+    raf = requestAnimationFrame(tick);
+  }
+</script>
+
+<style>
+  .howto {
+    margin-top: clamp(80px, 10vw, 128px);
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+  }
+  h2 {
+    font-size: clamp(32px, 4.4vw, 50px);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+
+  /* the Astro / any site toggle */
+  .seg {
+    position: relative;
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--raised);
+  }
+  .seg button {
+    position: relative;
+    z-index: 1;
+    height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font: 500 14px/1 var(--font-ui);
+    cursor: pointer;
+    transition: color 0.25s var(--ease);
+  }
+  .seg button[aria-checked='true'] {
+    color: var(--ink);
+  }
+  .thumb {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow: 0 1px 3px rgb(31 30 29 / 0.12);
+  }
+  .ready .thumb {
+    transition:
+      transform 0.45s var(--ease),
+      width 0.45s var(--ease);
+  }
+  [data-variant='astro'] .for-any,
+  [data-variant='any'] .for-astro {
+    display: none;
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(24px, 5vw, 64px);
+    align-items: center;
+    margin-top: clamp(28px, 4vw, 44px);
+  }
+
+  /* the steps */
+  .steps {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px 16px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 0.3s var(--ease),
+      color 0.3s var(--ease);
+  }
+  .step:hover {
+    color: var(--ink);
+  }
+  .step[aria-pressed='true'] {
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--hairline);
+    color: var(--ink);
+  }
+  .n {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--raised);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color 0.3s var(--ease),
+      color 0.3s var(--ease);
+  }
+  .step[aria-pressed='true'] .n {
+    background: var(--violet);
+    color: var(--on-violet);
+  }
+  .words {
+    display: grid;
+    gap: 2px;
+    padding-top: 3px;
+  }
+  .t {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .l {
+    display: grid;
+    grid-template-rows: 0fr;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    transition: grid-template-rows 0.4s var(--ease);
+  }
+  .l > span {
+    overflow: hidden;
+  }
+  .step[aria-pressed='true'] .l {
+    grid-template-rows: 1fr;
+  }
+  .bar {
+    position: absolute;
+    right: 16px;
+    bottom: 0;
+    left: 58px;
+    height: 2px;
+  }
+  .bar span {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px;
+    background: var(--violet);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  /* the picture of the step */
+  .stage {
+    position: relative;
+    display: grid;
+    min-height: 420px;
+  }
+  .glow {
+    position: absolute;
+    inset: -8% -6%;
+    background:
+      radial-gradient(42% 52% at 22% 38%, rgb(255 154 139 / 0.4), transparent 70%),
+      radial-gradient(42% 52% at 78% 28%, rgb(143 184 255 / 0.4), transparent 70%),
+      radial-gradient(46% 56% at 55% 82%, rgb(199 156 242 / 0.36), transparent 70%);
+    filter: blur(34px);
+    animation: drift 18s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes drift {
+    to {
+      transform: translate(3%, -4%) rotate(8deg) scale(1.06);
+    }
+  }
+  .panel {
+    position: relative;
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: center;
+    gap: 14px;
+    min-width: 0;
+    opacity: 0;
+    transform: translateY(10px);
+    visibility: hidden;
+    transition:
+      opacity 0.45s var(--ease),
+      transform 0.45s var(--ease),
+      visibility 0s linear 0.45s;
+  }
+  .panel[data-on] {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition:
+      opacity 0.45s var(--ease),
+      transform 0.45s var(--ease);
+  }
+  .panel :global(pre.astro-code) {
+    padding: 20px 22px;
+    background-color: var(--card) !important;
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 24px 60px rgb(31 30 29 / 0.1);
+    font-size: 12.5px;
+  }
+  .panel :global(.line) {
+    display: inline-block;
+  }
+  .writing :global(.line),
+  .writing .term p,
+  .writing .tree li,
+  .writing .report li {
+    animation: write 0.5s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  @keyframes write {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
+  .hint {
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .hint a {
+    color: var(--violet-ink);
+  }
+  .hint code {
+    padding: 0.12em 0.36em;
+    border-radius: 6px;
+    background: var(--raised);
+    font-size: 0.9em;
+  }
+
+  /* a report, small */
+  .report {
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 24px 60px rgb(31 30 29 / 0.1);
+  }
+  .rh {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-family: var(--font-title);
+    font-size: 24px;
+  }
+  .rh b {
+    font-weight: 400;
+  }
+  .v {
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .v.fail {
+    color: var(--miss);
+  }
+  .v.pass {
+    color: var(--good);
+  }
+  .report ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .report li {
+    display: grid;
+    grid-template-columns: 10px 108px 1fr;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 0;
+    font-size: 14px;
+  }
+  .report li i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .report li.pass i {
+    background: var(--good);
+  }
+  .report li.warn i {
+    background: var(--look);
+  }
+  .report li.fail i {
+    background: var(--miss);
+  }
+  .report li b {
+    font-weight: 600;
+  }
+  .report li span {
+    color: var(--ink-2);
+  }
+
+  /* a command, and a terminal */
+  .cmd,
+  .term {
+    border-radius: 14px;
+    background: #1f1e1d;
+    color: #f0eee6;
+    font-family: var(--font-mono);
+    box-shadow: 0 24px 60px rgb(31 30 29 / 0.18);
+  }
+  .cmd {
+    padding: 22px 24px;
+    font-size: 17px;
+  }
+  .cmd span,
+  .dim {
+    color: #8a867d;
+  }
+  .term {
+    display: grid;
+    gap: 6px;
+    padding: 20px 22px;
+    font-size: 12.5px;
+  }
+  .term p {
+    margin: 0;
+  }
+  .ok {
+    color: #7fd6a0;
+  }
+  .tag {
+    color: #a9a4ff;
+  }
+  .tree {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tree li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 2px 0;
+    white-space: pre;
+  }
+  .tree em {
+    color: #8a867d;
+    font-style: normal;
+  }
+  .tree .new em {
+    color: #a9a4ff;
+  }
+
+  /* a phone: the picture first, the steps under it */
+  @media (max-width: 820px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .stage {
+      order: -1;
+      min-height: 0;
+    }
+  }
+</style>
