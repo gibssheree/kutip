@@ -19,6 +19,8 @@ The first stable release: Kutip now tells engines when your site changes, gives 
 
 ### Changed
 
+- Kutip is on npm as **`@gilbeartss/kutip`** (npm turned down the name `kutip` as too close to others). Install that, import from `@gilbeartss/kutip`, `@gilbeartss/kutip/astro` and so on; the command is still `kutip`.
+
 If you're upgrading from 0.1.0:
 
 - `kutip build` writes more by default: the Markdown copies, `feed.xml` (when pages have publish dates) and the IndexNow key file, and links to them from every page. Turn each off with `markdown: false`, `feed: false` or `indexnow: false`.

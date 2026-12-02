@@ -112,7 +112,7 @@ function spread<T>(items: T[], k: number): T[] {
 export async function check(input: string, options: CheckOptions = {}): Promise<CheckReport> {
   const doFetch = options.fetch ?? globalThis.fetch;
   const timeout = options.timeout ?? 15000;
-  const userAgent = options.userAgent ?? 'kutip-check (+https://www.npmjs.com/package/kutip)';
+  const userAgent = options.userAgent ?? 'kutip-check (+https://kutip.dev)';
   const sampleSize = Math.max(0, Math.min(10, options.sample ?? 4));
   const start = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
 
@@ -425,7 +425,7 @@ export function formatReport(report: CheckReport, { color = false }: { color?: b
     fixes
       .sort((a, b) => (a.status === 'fail' ? 0 : 1) - (b.status === 'fail' ? 0 : 1))
       .forEach((f, i) => lines.push(`  ${i + 1}. ${f.label}: ${f.text}`));
-    lines.push('', dim('Kutip writes llms.txt, sitemap.xml and JSON-LD for you: https://www.npmjs.com/package/kutip'));
+    lines.push('', dim('Kutip writes llms.txt, sitemap.xml and JSON-LD for you: https://kutip.dev'));
   }
   if (a?.plan.length) {
     lines.push('', bold(`To score higher (${a.score} now, ${a.potential} possible), most gain for the work first:`));
