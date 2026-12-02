@@ -200,5 +200,5 @@ The core turns a site's details into each file, in any JavaScript runtime. Also 
 <br />
 
 <div align="center">
-<sub>Made by <a href="https://gilbertsambow.com">gilbertsambow</a> &amp; <a href="https://claude.com/claude-code">Claude</a>, with plain Markdown, a lot of @ids, and respect for every reader, human or not.</sub>
+<sub>Made by <a href="https://gilbertsambow.com">gilbertsambow</a>, with plain Markdown, a lot of @ids, and respect for every reader, human or not.</sub>
 </div>
