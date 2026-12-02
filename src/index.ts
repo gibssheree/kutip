@@ -1,7 +1,8 @@
 // kutip: make a website easy for AI answer engines and search to read and
 // cite. Framework-free: a site's config and pages in; llms.txt, llms-full.txt,
-// sitemap.xml and schema.org JSON-LD out. Runs anywhere (no Node built-ins).
-import { readHtml } from './html.ts';
+// sitemap.xml, a Markdown copy of each page, an Atom feed and schema.org
+// JSON-LD out, and an IndexNow ping. Runs anywhere (no Node built-ins).
+import { readHtml, type HtmlInfo } from './html.ts';
 import { llmsFullTxt, llmsTxt } from './llms.ts';
 import { sitemapXml, type SitemapOptions } from './sitemap.ts';
 import type { Image, Page } from './types.ts';
@@ -9,9 +10,12 @@ import { oneLine } from './util.ts';
 
 export type * from './types.ts';
 export { llmsTxt, llmsFullTxt } from './llms.ts';
-export { sitemapXml, type SitemapOptions } from './sitemap.ts';
+export { sitemapXml, readSitemap, type SitemapOptions, type SitemapEntries } from './sitemap.ts';
 export { pageGraph, siteNodes, breadcrumbsFor, ids, jsonLd, type Crumb, type PageGraphOptions } from './schema.ts';
-export { robotsTxt, parseRobots, isAllowed, CRAWLERS, type Crawler, type Robots, type RobotsOptions } from './robots.ts';
+export { robotsTxt, parseRobots, isAllowed, signalsFor, contentSignal, CRAWLERS, type Crawler, type ContentSignals, type Robots, type RobotsOptions } from './robots.ts';
+export { markdownUrl, pageMarkdown } from './markdown.ts';
+export { atomFeed, feedPages, atomDate, type FeedOptions } from './feed.ts';
+export { indexNowKey, isIndexNowKey, keyFileUrl, submitIndexNow, liveSitemap, INDEXNOW_ENDPOINT, type IndexNowOptions, type IndexNowResult } from './indexnow.ts';
 export { readHtml, toMarkdown, jsonLdTypes, decodeEntities, type HtmlInfo } from './html.ts';
 export { absolute, siteRoot } from './util.ts';
 
@@ -50,10 +54,15 @@ export interface FromHtmlOptions {
 
 /**
  * A Page from built HTML: its title, description, canonical URL (when it has
- * one on this site), headings, text, pictures, dates and language.
+ * one on this site), headings, text, pictures, dates and language, and what
+ * kind of page it is (an article, or one that answers questions).
  */
 export function pageFromHtml(html: string, url: string, options: FromHtmlOptions = {}): Page {
-  const info = readHtml(html, url);
+  return pageFromInfo(readHtml(html, url), url, options);
+}
+
+/** A Page from what readHtml() found in its HTML. */
+export function pageFromInfo(info: HtmlInfo, url: string, options: FromHtmlOptions = {}): Page {
   let pageUrl = url;
   if (info.canonical) {
     try {
@@ -84,5 +93,13 @@ export function pageFromHtml(html: string, url: string, options: FromHtmlOptions
   if (info.published) page.published = info.published;
   if (info.language) page.language = info.language;
   if (info.noindex) page.noindex = true;
+  // what kind of page it is, from what it says about itself: an article (og:type article, or a publish
+  // date), a BlogPosting in a blog's folder; and, with two or more questions it answers, a FAQ
+  const home = options.siteUrl ? pageUrl.replace(/\/+$/, '') === options.siteUrl.replace(/\/+$/, '') : new URL(pageUrl).pathname === '/';
+  if (!home && (info.ogType === 'article' || info.published)) page.type = BLOG.test(new URL(pageUrl).pathname) ? 'BlogPosting' : 'Article';
+  if (info.questions.length >= 2) page.questions = info.questions;
   return page;
 }
+
+/** A page in a blog's folder: /blog/…, /posts/…, /notes/…, /journal/… */
+const BLOG = /\/(blogs?|posts?|notes|journal|diary|writing|essays|stories|news|articles?)\/[^/]/i;

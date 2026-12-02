@@ -1,6 +1,6 @@
 {
   "name": "kutip",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Open-source GEO for any website: after your build, writes llms.txt, llms-full.txt, sitemap.xml and robots.txt and adds schema.org JSON-LD to every page, so ChatGPT, Claude, Perplexity and search can read and cite it. Includes an Astro integration and a check command.",
   "license": "MIT",
   "author": {
@@ -37,6 +37,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {

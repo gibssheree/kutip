@@ -2,8 +2,10 @@
 // @id. Every page's graph has the same WebSite and the same owner (Person or
 // Organization) under the same @ids, so search engines and answer engines
 // join all the pages into one site that belongs to one person or company.
-import type { Graph, Organization, Owner, Page, Person, SiteConfig, Thing } from './types.ts';
-import { absolute, compact, imageOf, isoDate, pageUrl, siteRoot } from './util.ts';
+// A page also says what it holds: an article, the questions it answers (a
+// FAQPage), or the pages it lists (an ItemList).
+import type { Address, Graph, Organization, Owner, Page, Person, SiteConfig, Thing } from './types.ts';
+import { absolute, compact, imageOf, isoDate, oneLine, pageUrl, siteRoot } from './util.ts';
 
 /** A step in a page's breadcrumb trail. */
 export interface Crumb {
@@ -45,25 +47,52 @@ export function ids(config: SiteConfig) {
 
 const ref = (id: string | undefined) => (id ? { '@id': id } : undefined);
 
+/** A PostalAddress, or undefined when there's nothing in it. */
+function postalAddress(address: Address | undefined): Thing | undefined {
+  if (!address) return undefined;
+  const node = compact({
+    '@type': 'PostalAddress',
+    streetAddress: address.street,
+    addressLocality: address.locality,
+    addressRegion: address.region,
+    postalCode: address.postalCode,
+    addressCountry: address.country,
+  });
+  return Object.keys(node).length > 1 ? node : undefined;
+}
+
+/** Founders by name: the site's owner (by the same name) by @id, anyone else as a Person. */
+function founders(config: SiteConfig, names: string | string[] | undefined): unknown[] | undefined {
+  if (!names) return undefined;
+  const owner = config.owner?.type === 'Person' ? config.owner : undefined;
+  return (Array.isArray(names) ? names : [names]).map((name) =>
+    owner && oneLine(owner.name).toLowerCase() === oneLine(name).toLowerCase() ? ref(ownerId(config, owner)) : { '@type': 'Person', name },
+  );
+}
+
 function organizationNode(config: SiteConfig, org: Organization, isOwner: boolean): Thing {
   return compact({
-    '@type': 'Organization',
+    '@type': org.kind ?? 'Organization',
     '@id': orgId(config, org),
     name: org.name,
+    legalName: org.legalName,
     alternateName: org.alternateName,
     url: org.url ? absolute(config, org.url) : isOwner ? siteRoot(config) : undefined,
     logo: org.logo ? absolute(config, org.logo) : undefined,
     description: org.description,
     slogan: org.slogan,
+    foundingDate: org.foundingDate,
+    founder: founders(config, org.founder),
+    address: postalAddress(org.address),
+    areaServed: org.areaServed,
     email: org.email ? `mailto:${org.email.replace(/^mailto:/, '')}` : undefined,
+    telephone: org.telephone,
+    knowsAbout: org.knowsAbout,
     sameAs: org.sameAs,
   });
 }
 
 function personNode(config: SiteConfig, person: Person): Thing {
-  const address = person.address
-    ? compact({ '@type': 'PostalAddress', addressLocality: person.address.locality, addressRegion: person.address.region, addressCountry: person.address.country })
-    : undefined;
   return compact({
     '@type': 'Person',
     '@id': ownerId(config, person),
@@ -74,7 +103,7 @@ function personNode(config: SiteConfig, person: Person): Thing {
     description: person.description,
     jobTitle: person.jobTitle,
     email: person.email ? `mailto:${person.email.replace(/^mailto:/, '')}` : undefined,
-    address: address && Object.keys(address).length > 1 ? address : undefined,
+    address: postalAddress(person.address),
     worksFor: person.worksFor ? ref(orgId(config, person.worksFor)) : undefined,
     knowsAbout: person.knowsAbout,
     sameAs: person.sameAs,
@@ -142,18 +171,29 @@ export function pageGraph(config: SiteConfig, page: Page, options: PageGraphOpti
   const crumbs = options.breadcrumbs === false ? [] : (options.breadcrumbs ?? breadcrumbsFor(config, page));
   const aboutOwner = isHome || pageType === 'ProfilePage' || pageType === 'AboutPage';
   const language = page.language ?? config.language ?? 'en';
+  // what the page is mainly about: its owner (a profile), the pages it lists, or the questions it answers
+  const listed = page.items?.length
+    ? { '@type': 'ItemList', itemListElement: page.items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, url: absolute(config, item.url), name: item.title })) }
+    : undefined;
+  const faq = !isArticle && page.questions?.length
+    ? page.questions.map((q) => ({ '@type': 'Question', name: oneLine(q.question), acceptedAnswer: { '@type': 'Answer', text: q.answer.trim() } }))
+    : undefined;
+  // (a page about something else holds its questions as parts; any other becomes a FAQPage as well)
+  const faqAsParts = Boolean(faq && (pageType === 'ProfilePage' || listed));
+  const types = faq && !faqAsParts && pageType !== 'FAQPage' ? (pageType === 'WebPage' ? 'FAQPage' : [pageType, 'FAQPage']) : pageType;
 
   const nodes: Thing[] = [...siteNodes(config)];
   nodes.push(
     compact({
-      '@type': pageType,
+      '@type': types,
       '@id': id.page(url),
       url,
       name: page.title,
       description: page.description,
       isPartOf: ref(id.website),
       about: aboutOwner ? ref(id.owner) : undefined,
-      mainEntity: pageType === 'ProfilePage' ? ref(id.owner) : undefined,
+      mainEntity: pageType === 'ProfilePage' ? ref(id.owner) : listed ?? (faq && !faqAsParts ? faq : undefined),
+      hasPart: faqAsParts ? faq : undefined,
       primaryImageOfPage: images[0],
       datePublished: isoDate(page.published, true),
       dateModified: isoDate(page.modified, true),
@@ -171,6 +211,8 @@ export function pageGraph(config: SiteConfig, page: Page, options: PageGraphOpti
         image: images.length ? images : undefined,
         datePublished: isoDate(page.published, true),
         dateModified: isoDate(page.modified ?? page.published, true),
+        articleSection: page.section,
+        wordCount: page.content ? (page.content.replace(/```[\s\S]*?```/g, ' ').match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length || undefined : undefined,
         author: ref(id.owner),
         publisher: ref(id.owner),
         mainEntityOfPage: ref(id.page(url)),

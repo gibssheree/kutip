@@ -4,7 +4,7 @@
 // llms-full.txt is the same with every page's text in it, for a tool that
 // wants the whole site in one read.
 import type { Link, Owner, Page, Question, Section, SiteConfig } from './types.ts';
-import { oneLine, pageUrl, visiblePages } from './util.ts';
+import { oneLine, pageUrl, visiblePages, withoutTitle } from './util.ts';
 
 const link = (l: Link) => `- [${oneLine(l.title).replace(/[[\]]/g, '')}](${l.url})${l.description ? `: ${oneLine(l.description)}` : ''}`;
 
@@ -27,7 +27,15 @@ function ownerFacts(owner: Owner): string[] {
     if (owner.knowsAbout?.length) out.push(`Knows about: ${owner.knowsAbout.join(', ')}`);
   } else {
     out.push(`Organization: ${owner.name}${owner.alternateName?.length ? ` (also ${owner.alternateName.join(', ')})` : ''}`);
+    if (owner.legalName && owner.legalName !== owner.name) out.push(`Legal name: ${owner.legalName}`);
     if (owner.slogan) out.push(`Slogan: ${owner.slogan}`);
+    if (owner.foundingDate) out.push(`Founded: ${owner.foundingDate}`);
+    if (owner.founder) out.push(`Founded by: ${[owner.founder].flat().join(', ')}`);
+    const place = [owner.address?.locality, owner.address?.region, owner.address?.country].filter(Boolean).join(', ');
+    if (place) out.push(`Based in: ${place}`);
+    if (owner.areaServed) out.push(`Serves: ${[owner.areaServed].flat().join(', ')}`);
+    if (owner.knowsAbout?.length) out.push(`Works on: ${owner.knowsAbout.join(', ')}`);
+    if (owner.telephone) out.push(`Phone: ${owner.telephone}`);
   }
   if (owner.email) out.push(`Email: ${owner.email}`);
   if (owner.sameAs?.length) out.push(`Elsewhere: ${owner.sameAs.join(', ')}`);
@@ -98,14 +106,10 @@ export function llmsTxt(config: SiteConfig): string {
 
 /** Moves a page's headings down two levels (# → ###), so they sit under the page's own ## heading. */
 function demote(markdown: string, title: string): string {
-  const lines = markdown.trim().split('\n');
   // (a page usually starts with its own title as a heading: it's already the ## above)
-  const first = lines.findIndex((l) => l.trim() !== '');
-  if (first >= 0 && /^#{1,6}\s/.test(lines[first] ?? '') && oneLine((lines[first] ?? '').replace(/^#+\s*/, '')).toLowerCase() === oneLine(title).toLowerCase()) {
-    lines.splice(first, 1);
-  }
   let fence = false;
-  return lines
+  return withoutTitle(markdown, title)
+    .split('\n')
     .map((line) => {
       if (/^\s*(```|~~~)/.test(line)) fence = !fence;
       if (fence) return line;

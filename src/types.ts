@@ -11,16 +11,26 @@ export interface Person {
   email?: string;
   /** Other names they go by. */
   alternateName?: string[];
-  /** Their profiles elsewhere (GitHub, LinkedIn, X…): this is how answer engines know they're the same person. */
+  /** Their profiles elsewhere (GitHub, LinkedIn, X…): this is how answer engines know they're the same person. A Wikidata or Wikipedia page, if there is one, tells them apart from others of the same name. */
   sameAs?: string[];
   /** Topics and skills, as plain words. */
   knowsAbout?: string[];
   /** Where they work. */
   worksFor?: Organization;
   /** A city or region, and a country. */
-  address?: { locality?: string; region?: string; country?: string };
+  address?: Address;
   /** A fixed @id, if you already use one elsewhere. Defaults to `<site>#person`. */
   id?: string;
+}
+
+/** Where someone or something is: as much of it as you want known. */
+export interface Address {
+  street?: string;
+  locality?: string;
+  region?: string;
+  postalCode?: string;
+  /** A country name or its two-letter code. */
+  country?: string;
 }
 
 /** A company, project or group: the site's owner on a business or product site. */
@@ -35,8 +45,23 @@ export interface Organization {
   email?: string;
   slogan?: string;
   alternateName?: string[];
-  /** Its profiles elsewhere (GitHub, LinkedIn, X…). */
+  /** Its profiles elsewhere (GitHub, LinkedIn, X, Crunchbase…). A Wikidata or Wikipedia page, if there is one, lets answer engines tell it apart from others of the same name. */
   sameAs?: string[];
+  /** A more exact schema.org type: LocalBusiness, Restaurant, Store, ProfessionalService, Corporation, NGO, EducationalOrganization… Defaults to Organization. */
+  kind?: string;
+  /** Its registered name, if it differs from `name`. */
+  legalName?: string;
+  /** When it was founded (an ISO date, or a year). */
+  foundingDate?: string;
+  /** Who founded it, by name. The site's owner, by the same name, is linked by @id. */
+  founder?: string | string[];
+  /** Where it is. */
+  address?: Address;
+  /** Where it works or sells: cities, regions or countries. */
+  areaServed?: string | string[];
+  telephone?: string;
+  /** What it does or knows, as plain words. */
+  knowsAbout?: string[];
   /** A fixed @id, if you already use one elsewhere. Defaults to `<its url>#organization`. */
   id?: string;
 }
@@ -93,6 +118,10 @@ export interface Page {
   language?: string;
   /** Kept out of llms.txt and the sitemap. */
   noindex?: boolean;
+  /** Questions the page answers in its own text. Its JSON-LD marks them up as a FAQPage (not on an article). */
+  questions?: Question[];
+  /** The pages this one lists, such as a blog's posts: an ItemList in its JSON-LD. */
+  items?: { url: string; title: string }[];
 }
 
 /** A link in llms.txt: `[title](url): description`. */
