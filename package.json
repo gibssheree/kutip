@@ -1,5 +1,5 @@
 {
-  "name": "kutip",
+  "name": "@gilbeartss/kutip",
   "version": "1.0.0",
   "description": "Open-source GEO for any website: after your build, writes llms.txt, llms-full.txt, sitemap.xml and robots.txt and adds schema.org JSON-LD to every page, so ChatGPT, Claude, Perplexity and search can read and cite it. Includes an Astro integration and a check command.",
   "license": "MIT",
@@ -83,5 +83,16 @@
   ],
   "engines": {
     "node": ">=20"
+  },
+  "homepage": "https://kutip.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gibssheree/kutip.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gibssheree/kutip/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -57,7 +57,8 @@ export default function kutip(options: KutipOptions): AstroIntegration {
                 load: (id: string) => (id === `\0${VIRTUAL}` ? `export default ${JSON.stringify(component)};` : undefined),
               },
             ],
-            ssr: { noExternal: ['kutip'] },
+            // (bundled, so its <Kutip /> can read virtual:kutip: by its npm name, or `kutip` where a site links it by that)
+            ssr: { noExternal: ['@gilbeartss/kutip', 'kutip'] },
           },
         });
       },

@@ -1095,7 +1095,7 @@ export function audit(facts: SiteFacts): Audit {
 
   const notes: string[] = [];
   const blocked = h.challenge || [401, 403, 429, 503].includes(h.status);
-  if (blocked) notes.push(`The site turned our checker away (${h.challenge ? 'a bot check' : `HTTP ${h.status}`}), so the page scores describe that, not your real page. AI crawlers may be getting the same. To see the real page, run npx kutip check from your own computer.`);
+  if (blocked) notes.push(`The site turned our checker away (${h.challenge ? 'a bot check' : `HTTP ${h.status}`}), so the page scores describe that, not your real page. AI crawlers may be getting the same. To see the real page, run npx @gilbeartss/kutip check from your own computer.`);
   if (h.ms !== undefined) notes.push('Response time is one request from our checker’s server: a rough guide, not a lab measurement.');
   if (sample.length) notes.push(`Site-wide results come from ${plural(sample.length, 'other page')}, picked from across the ${facts.sitemap.found ? 'sitemap' : 'home page’s links'}.`);
 

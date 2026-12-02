@@ -11,10 +11,10 @@ People ask AI now, and AI answers name a few sources: the sites it could reach, 
 - **Reading:** `llms.txt` and `llms-full.txt`, your site in plain Markdown, and a Markdown copy of each page beside it (`/about/` → `/about/index.html.md`)
 - **Trust:** schema.org JSON-LD on every page, saying who is behind the site, joined by `@id`
 
-A check command tells you what a live site is missing. Kutip has no dependencies and comes with types.
+A check command tells you what a live site is missing. Kutip has no dependencies and comes with types. It's on npm as `@gilbeartss/kutip`, and its command is `kutip`.
 
 ```bash
-npx kutip check https://your-site.com
+npx @gilbeartss/kutip check https://your-site.com
 ```
 
 ## Quick start (any site)
@@ -22,7 +22,7 @@ npx kutip check https://your-site.com
 Kutip works on your build folder, so it works with whatever builds your site.
 
 ```bash
-npm install --save-dev kutip
+npm install --save-dev @gilbeartss/kutip
 ```
 
 Put who you are in `kutip.config.json`:
@@ -66,7 +66,7 @@ On Astro, the integration runs it on every build. It takes your address from `si
 
 ```js
 import { defineConfig } from 'astro/config';
-import kutip from 'kutip/astro';
+import kutip from '@gilbeartss/kutip/astro';
 
 export default defineConfig({
   site: 'https://your-site.com',
@@ -84,7 +84,7 @@ Each page gets its JSON-LD at the end of the build. To set a page's type (a prof
 
 ```astro
 ---
-import Kutip from 'kutip/astro/Kutip.astro';
+import Kutip from '@gilbeartss/kutip/astro/Kutip.astro';
 ---
 <head>
   <Kutip title="About" description="Who I am." type="AboutPage" />
@@ -152,7 +152,7 @@ The same options go in `kutip.config.json`, the Astro integration and `buildDir(
 ## Check a live site
 
 ```bash
-npx kutip check https://example.com
+npx @gilbeartss/kutip check https://example.com
 ```
 
 ```
@@ -180,9 +180,9 @@ Some hosts and CDNs (Cloudflare, for one) can block AI crawlers before they read
 ## From code
 
 ```js
-import { buildDir } from 'kutip/node'; // what `kutip build` runs
-import { llmsTxt, llmsFullTxt, sitemapXml, pageGraph, jsonLd } from 'kutip'; // the core, any runtime
-import { check, formatReport } from 'kutip/check'; // the check
+import { buildDir } from '@gilbeartss/kutip/node'; // what `kutip build` runs
+import { llmsTxt, llmsFullTxt, sitemapXml, pageGraph, jsonLd } from '@gilbeartss/kutip'; // the core, any runtime
+import { check, formatReport } from '@gilbeartss/kutip/check'; // the check
 ```
 
 The core turns a site's details into each file, in any JavaScript runtime. Also exported: `generate`, `robotsTxt`, `siteNodes`, `ids` (the `@id`s, to link your own nodes), `breadcrumbsFor`, `pageFromHtml`, `readHtml`, `pageMarkdown` and `markdownUrl` (a page's Markdown copy), `atomFeed`, and `submitIndexNow`, `indexNowKey` and `liveSitemap` (what `kutip indexnow` runs). On a server that checks addresses people type in, pass `createSafeFetch()` from `kutip/node` to `check()`: it only connects to public internet addresses. The full docs are at [kutip.dev/docs](https://kutip.dev/docs).

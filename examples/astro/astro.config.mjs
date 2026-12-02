@@ -1,6 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import kutip from 'kutip/astro';
+import kutip from '@gilbeartss/kutip/astro';
 
 export default defineConfig({
   // kutip needs your address to write full URLs
