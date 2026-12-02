@@ -1,0 +1,80 @@
+# On every pull request and every push to main: the typecheck and the tests
+# on each Node line that can run them (22 and later read the .ts tests as
+# they are), the built package on Node 20 (the oldest `engines` allows), and
+# the Astro example built with the integration.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck and tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  node-20:
+    name: Built package on Node 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: kutip build on a small site
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site/about"
+          printf '%s' '<!doctype html><html lang="en"><head><title>Ada</title></head><body><main><h1>Ada</h1><p>Hello.</p></main></body></html>' > "$site/index.html"
+          printf '%s' '<!doctype html><html lang="en"><head><title>About | Ada</title></head><body><main><h1>About</h1><p>Who Ada is.</p></main></body></html>' > "$site/about/index.html"
+          node --version
+          node dist/cli.js build "$site" --url https://ada.example --name Ada
+          for file in llms.txt llms-full.txt sitemap.xml robots.txt index.html.md about/index.html.md; do
+            test -s "$site/$file" || { echo "missing $file"; exit 1; }
+          done
+          grep -q 'application/ld+json' "$site/about/index.html"
+
+  example:
+    name: Astro example
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run example
+      - name: The integration wrote its files
+        run: |
+          for file in llms.txt llms-full.txt sitemap.xml robots.txt feed.xml index.html.md; do
+            test -s "examples/astro/dist/$file" || { echo "missing $file"; exit 1; }
+          done

@@ -1,7 +1,7 @@
 // What <Kutip /> works out for a page: its full URL (by the same rules as
 // the files kutip writes, so the @ids match) and its JSON-LD graph.
 import { pageGraph, type Crumb } from '../schema.ts';
-import type { Graph, Image, Page, PageType, Thing } from '../types.ts';
+import type { Graph, Image, Page, PageType, Question, Thing } from '../types.ts';
 import { absolute } from '../util.ts';
 import type { ComponentConfig } from './index.ts';
 
@@ -22,8 +22,12 @@ export interface KutipProps {
   modified?: string | Date;
   /** The trail from the home page. Worked out from the URL unless given; `false` leaves it out. */
   breadcrumbs?: Crumb[] | false;
-  /** More schema.org nodes for this page (a Product, an Event, an ItemList…). */
+  /** More schema.org nodes for this page (a Product, an Event…). */
   nodes?: Thing[];
+  /** Questions the page answers where people can see them: a FAQPage in its JSON-LD. */
+  questions?: Question[];
+  /** The pages this one lists (a blog's posts): an ItemList in its JSON-LD. */
+  items?: { url: string; title: string }[];
   /** Adds <link rel="alternate"> to llms.txt. Defaults to true. */
   llmsLink?: boolean;
 }
@@ -61,5 +65,7 @@ export function kutipPage(config: ComponentConfig, pathname: string, props: Kuti
   else if (!page.images && config.site.image) page.images = [config.site.image];
   if (props.published) page.published = props.published;
   if (props.modified) page.modified = props.modified;
+  if (props.questions) page.questions = props.questions;
+  if (props.items) page.items = props.items;
   return { url, graph: pageGraph(site, page, { breadcrumbs: props.breadcrumbs, nodes: props.nodes }) };
 }

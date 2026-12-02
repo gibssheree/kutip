@@ -33,7 +33,7 @@ export default defineConfig({
         'Works with: any static site (kutip build, after your build), Astro (an integration) and any JavaScript runtime (the core)',
         'What it is: GEO (generative engine optimization, also AEO or AIO), the technical part: access, discovery, reading and trust',
         'Dependencies: none',
-        'Made by: Gilbert Sambow, with Claude',
+        'Made by: Gilbert Sambow',
         'The name: Kutip is Indonesian for "to quote" or "to cite"',
       ],
       sections: [

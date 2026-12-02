@@ -31,3 +31,31 @@ ${urls.join('\n')}
 </urlset>
 `;
 }
+
+/** What a sitemap lists: its pages (with lastmod, when given), or, for a sitemap index, its sitemaps. */
+export interface SitemapEntries {
+  pages: { url: string; lastmod?: string }[];
+  sitemaps: string[];
+}
+
+const unescapeXml = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+const tagText = (xml: string, name: string) => {
+  const m = new RegExp(`<${name}>\\s*(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?\\s*</${name}>`, 'i').exec(xml);
+  return m?.[1] ? unescapeXml(m[1].trim()) : undefined;
+};
+
+/** Reads a sitemap.xml or a sitemap index. */
+export function readSitemap(xml: string): SitemapEntries {
+  const pages: SitemapEntries['pages'] = [];
+  const sitemaps: string[] = [];
+  for (const m of xml.matchAll(/<url>([\s\S]*?)<\/url>/gi)) {
+    const url = tagText(m[1] ?? '', 'loc');
+    const lastmod = tagText(m[1] ?? '', 'lastmod');
+    if (url) pages.push(lastmod ? { url, lastmod } : { url });
+  }
+  for (const m of xml.matchAll(/<sitemap>([\s\S]*?)<\/sitemap>/gi)) {
+    const url = tagText(m[1] ?? '', 'loc');
+    if (url) sitemaps.push(url);
+  }
+  return { pages, sitemaps };
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { check, formatReport, type CheckReport } from '../src/check.ts';
-import { jsonLd, llmsTxt, pageGraph, robotsTxt, sitemapXml, type SiteConfig } from '../src/index.ts';
+import { jsonLd, llmsTxt, pageGraph, pageMarkdown, robotsTxt, sitemapXml, type SiteConfig } from '../src/index.ts';
 
 /** A fetch that answers from a table of paths, and 404s for the rest. */
 function fakeFetch(routes: Record<string, { body: string; type?: string; status?: number; headers?: Record<string, string> }>): typeof fetch {
@@ -37,16 +37,18 @@ describe('check', () => {
         '/': { body: page(goodHead), type: 'text/html' },
         '/llms.txt': { body: llmsTxt(site) },
         '/llms-full.txt': { body: llmsTxt(site) },
+        '/index.html.md': { body: pageMarkdown(site, { url: '/', title: 'Ada', content: 'Hello.' }), type: 'text/markdown' },
         '/robots.txt': { body: robotsTxt(site) },
         '/sitemap.xml': { body: sitemapXml(site), type: 'application/xml' },
       }),
     });
     assert.equal(report.url, 'https://ada.example/');
-    assert.deepEqual(status(report), { page: 'pass', 'json-ld': 'pass', 'llms.txt': 'pass', 'llms-full.txt': 'pass', sitemap: 'pass', 'robots.txt': 'pass' });
+    assert.deepEqual(status(report), { page: 'pass', 'json-ld': 'pass', 'llms.txt': 'pass', 'llms-full.txt': 'pass', markdown: 'pass', sitemap: 'pass', 'robots.txt': 'pass' });
     assert.equal(report.ok, true);
     assert.match(report.items.find((i) => i.id === 'json-ld')?.summary ?? '', /^WebSite, Person, ProfilePage$/);
     assert.match(report.items.find((i) => i.id === 'sitemap')?.summary ?? '', /^1 page, 1 image \(\/sitemap\.xml\)$/);
-    assert.match(report.items.find((i) => i.id === 'robots.txt')?.summary ?? '', /^lets in GPTBot, ClaudeBot, PerplexityBot, Google-Extended and 8 more$/);
+    assert.match(report.items.find((i) => i.id === 'robots.txt')?.summary ?? '', /^lets in GPTBot, ClaudeBot, PerplexityBot, Google-Extended and 15 more$/);
+    assert.match(report.items.find((i) => i.id === 'markdown')?.summary ?? '', /^\d+ B \(\/index\.html\.md\)$/);
     const text = formatReport(report);
     assert.match(text, /^kutip check https:\/\/ada\.example\/\n/);
     assert.match(text, /All good/);
@@ -54,7 +56,7 @@ describe('check', () => {
 
   test('a bare site gets told what to add', async () => {
     const report = await check('https://ada.example', { fetch: fakeFetch({ '/': { body: '<html><body>hi</body></html>', type: 'text/html' } }) });
-    assert.deepEqual(status(report), { page: 'warn', 'json-ld': 'fail', 'llms.txt': 'fail', 'llms-full.txt': 'info', sitemap: 'fail', 'robots.txt': 'warn' });
+    assert.deepEqual(status(report), { page: 'warn', 'json-ld': 'fail', 'llms.txt': 'fail', 'llms-full.txt': 'info', markdown: 'info', sitemap: 'fail', 'robots.txt': 'warn' });
     assert.equal(report.ok, false);
     const text = formatReport(report);
     assert.match(text, /To fix \(\d+ things\):/);
@@ -99,6 +101,29 @@ describe('check', () => {
       }),
     });
     assert.equal(status(report)['robots.txt'], 'warn');
+  });
+
+  test('a Content-Signal that says no to AI answers is a warning', async () => {
+    const report = await check('https://ada.example', {
+      fetch: fakeFetch({
+        '/': { body: page(goodHead), type: 'text/html' },
+        '/robots.txt': { body: 'User-agent: *\nContent-Signal: search=yes, ai-input=no, ai-train=no\nAllow: /\n' },
+      }),
+    });
+    const robots = report.items.find((i) => i.id === 'robots.txt');
+    assert.equal(robots?.status, 'warn');
+    assert.deepEqual(robots?.fixes, ['Its Content-Signal says ai-input=no, which asks AI answer engines not to use your pages in their answers. Set it to yes to be cited.']);
+  });
+
+  test('the Markdown version the page links to', async () => {
+    const report = await check('https://ada.example', {
+      fetch: fakeFetch({
+        '/': { body: page(`${goodHead}<link rel="alternate" type="text/markdown" href="/llms.txt"><link rel="alternate" type="text/markdown" href="/home.md">`), type: 'text/html' },
+        '/home.md': { body: '# Ada\n\nHello.\n', type: 'text/markdown' },
+      }),
+    });
+    assert.equal(status(report).markdown, 'pass');
+    assert.match(report.items.find((i) => i.id === 'markdown')?.summary ?? '', /\(\/home\.md\)$/);
   });
 
   test('noindex fails the page', async () => {

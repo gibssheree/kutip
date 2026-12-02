@@ -32,6 +32,14 @@ export interface HtmlInfo {
   images: { src: string; alt?: string }[];
   /** Whether the page has a <link rel="alternate"> to an llms.txt. */
   linksLlmsTxt: boolean;
+  /** The page's own Markdown version, from <link rel="alternate" type="text/markdown"> (not llms.txt), as written. */
+  markdownAlternate?: string;
+  /** Its Atom and RSS feeds, from <link rel="alternate">, as written. */
+  feeds: string[];
+  /** The og:type (`website`, `article`, `profile`…). */
+  ogType?: string;
+  /** Questions the main content answers: a <details> whose <summary> asks, or a heading that asks, with the short answer under it. */
+  questions: { question: string; answer: string }[];
   /** The main content as Markdown. */
   markdown: string;
 }
@@ -66,21 +74,57 @@ export function attributes(tag: string): Attributes {
   return out;
 }
 
-function tags(html: string, name: string): Attributes[] {
+export function tags(html: string, name: string): Attributes[] {
   const re = new RegExp(`<${name}\\b${TAG_BODY}>`, 'gi');
   return [...html.matchAll(re)].map((m) => attributes(m[0]));
 }
 
-const text = (html: string) => decodeEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+export const text = (html: string) => decodeEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 
-function removeBlocks(html: string, names: string[]): string {
+export function removeBlocks(html: string, names: string[]): string {
   let out = html;
   for (const name of names) out = out.replace(new RegExp(`<${name}\\b${TAG_BODY}>[\\s\\S]*?<\\/${name}\\s*>`, 'gi'), ' ');
   return out;
 }
 
+const ASKS = /[?？]\s*$/;
+/** Past this many words, the text under a question is a section of an article, not an answer to quote. */
+const ANSWER_WORDS = 300;
+
+/**
+ * The questions some HTML answers, in order: each <details> whose <summary>
+ * is a question, with the rest of it as the answer, and each h2 to h6 that
+ * is a question, with the text up to the next heading. Only short answers
+ * count (300 words at most), and each question once.
+ */
+export function answeredQuestions(html: string): { question: string; answer: string }[] {
+  const found: { at: number; question: string; answer: string }[] = [];
+  const clean = removeBlocks(html.replace(/<!--[\s\S]*?-->/g, ' '), ['script', 'style', 'noscript', 'template', 'svg', 'button', 'form']);
+  for (const m of clean.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)) {
+    const summary = /<summary\b[^>]*>([\s\S]*?)<\/summary>/i.exec(m[1] ?? '');
+    if (summary) found.push({ at: m.index, question: text(summary[1] ?? ''), answer: text((m[1] ?? '').replace(summary[0], ' ')) });
+  }
+  // (with the <details> taken out, but kept the same length, so positions still line up)
+  const rest = clean.replace(/<details\b[\s\S]*?<\/details>/gi, (d) => ' '.repeat(d.length));
+  const headings = [...rest.matchAll(/<h([2-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)];
+  headings.forEach((m, i) => {
+    const end = headings[i + 1]?.index ?? rest.length;
+    found.push({ at: m.index, question: text(m[2] ?? ''), answer: text(rest.slice(m.index + m[0].length, end)) });
+  });
+  const seen = new Set<string>();
+  return found
+    .sort((a, b) => a.at - b.at)
+    .filter(({ question, answer }) => {
+      const key = question.toLowerCase();
+      if (!ASKS.test(question) || !answer || answer.split(' ').length > ANSWER_WORDS || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map(({ question, answer }) => ({ question, answer }));
+}
+
 /** The main content: <main>, else <article>, else <body> without its header, nav, footer and asides. */
-function mainContent(html: string): string {
+export function mainContent(html: string): string {
   const body = /<body\b[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html;
   for (const name of ['main', 'article']) {
     const start = new RegExp(`<${name}\\b${TAG_BODY}>`, 'i').exec(body);
@@ -190,6 +234,8 @@ export function readHtml(html: string, url?: string): HtmlInfo {
     .filter((a) => a.src && !a.src.startsWith('data:') && !(Number(a.width) > 0 && Number(a.width) < 48))
     .map((a) => ({ src: a.src as string, ...(a.alt ? { alt: a.alt } : {}) }));
 
+  const alternates = links.filter((l) => rel(l).includes('alternate') && l.href);
+  const isLlms = (href = '') => /llms(-full)?\.txt(\?|#|$)/.test(href);
   const titleMatch = /<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(head);
   const robots = meta('robots');
   return {
@@ -206,7 +252,11 @@ export function readHtml(html: string, url?: string): HtmlInfo {
     jsonLd,
     jsonLdErrors,
     images,
-    linksLlmsTxt: links.some((l) => rel(l).includes('alternate') && /llms(-full)?\.txt/.test(l.href ?? '')),
+    linksLlmsTxt: alternates.some((l) => isLlms(l.href)),
+    markdownAlternate: alternates.find((l) => /^text\/(x-)?markdown\b/i.test(l.type ?? '') && !isLlms(l.href))?.href,
+    feeds: alternates.filter((l) => /^application\/(rss|atom)\+xml\b/i.test(l.type ?? '')).map((l) => l.href as string),
+    ogType: meta('og:type')?.toLowerCase(),
+    questions: answeredQuestions(main),
     markdown: toMarkdown(main, url),
   };
 }
